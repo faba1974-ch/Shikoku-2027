@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="de-CH" class="antialiased">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Shikoku 88 Pilgerplaner 2027 (CSV 1:1 Live-Sync)</title>
+
+  <!-- PWA & Mobile Meta-Tags -->
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Shikoku 88" />
+  <meta name="application-name" content="Shikoku 88" />
+  <meta id="meta-theme-color" name="theme-color" content="#0D0F12" />
+
+  <!-- Inline SVG Favicon im Torii-Stil (UTF-8 URL-encoded, kein Base64) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230D0F12'/%3E%3Cpath d='M10 18h44v5H10zM15 28h34v4H15zM20 23h5v29h-5zM39 23h5v29h-5zM29.5 23h5v9h-5z' fill='%23E11D48'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            washi: {
+              50: '#FAF9F6',
+              100: '#F3F1EC',
+              200: '#E7E4DC',
+              300: '#D6D1C6',
+            },
+            carbon: {
+              950: '#0D0F12',
+              900: '#14171C',
+              800: '#1C2027',
+              700: '#272C36',
+              600: '#353B48',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+
+<body class="bg-washi-50 text-stone-900 dark:bg-carbon-950 dark:text-stone-100 font-sans min-h-screen transition-colors duration-200 selection:bg-indigo-500/20">
+
+  <!-- ===================================================================== -->
+  <!-- STICKY HEADER                                                         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-washi-50/95 dark:bg-carbon-950/95 backdrop-blur-md border-b border-stone-200/80 dark:border-carbon-700/80">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- App-Logo (Inline Torii SVG) & Titel -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-stone-900 dark:bg-carbon-800 border border-stone-700/40 dark:border-carbon-700 flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+          <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 17C18 20 46 20 56 17L54 23H10L8 17Z" fill="#E11D48" />
+            <rect x="14" y="29" width="36" height="4.5" rx="1.5" fill="#F43F5E" />
+            <rect x="19" y="23" width="5" height="30" rx="1.5" fill="#FB7185" />
+            <rect x="40" y="23" width="5" height="30" rx="1.5" fill="#FB7185" />
+            <rect x="29.5" y="23" width="5" height="9" rx="1" fill="#FDA4AF" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Shikoku 88 Pilgerplaner 2027</h1>
+          <p class="text-xs text-stone-500 dark:text-stone-400 truncate">CSV 1:1 Live-Sync · 22 Spalten · 16.10. – 12.11.2027</p>
+        </div>
+      </div>
+
+      <!-- Rechte Aktionsleiste: Sync-Status, Undo, Daten & Backup, Theme -->
+      <div class="flex items-center gap-2 flex-wrap">
+
+        <!-- Dauerhafte Sync-Statusanzeige (bei Fehler anklickbar) -->
+        <button id="sync-status-badge" type="button"
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 transition-colors cursor-default"
+          title="Synchronisationsstatus">
+          <span id="sync-status-dot" class="relative flex h-2.5 w-2.5 shrink-0">
+            <span id="sync-status-ping" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span id="sync-status-core" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>
+          </span>
+          <span id="sync-status-text">Verbinde…</span>
+        </button>
+
+        <!-- Rückgängig (Undo bis 20 Schritte) -->
+        <button id="btn-undo" type="button" disabled
+          class="min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-stone-200 dark:border-carbon-700 bg-white dark:bg-carbon-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-carbon-700 disabled:opacity-40 disabled:cursor-not-allowed transition flex items-center gap-1.5"
+          title="Letzte Änderung rückgängig machen (bis zu 20 Schritte)">
+          <span>↩</span>
+          <span class="hidden sm:inline">Rückgängig</span>
+          <span id="undo-count" class="text-[11px] px-1.5 py-0.5 rounded-md bg-stone-100 dark:bg-carbon-700 text-stone-500 dark:text-stone-400 hidden">0</span>
+        </button>
+
+        <!-- Daten & Backup Modal-Button -->
+        <button id="btn-open-backup-modal" type="button"
+          class="min-h-[42px] px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-stone-200 dark:border-carbon-700 bg-white dark:bg-carbon-800 text-stone-700 dark:text-stone-200 hover:bg-stone-100 dark:hover:bg-carbon-700 transition flex items-center gap-1.5">
+          <span>💾</span>
+          <span class="hidden sm:inline">Daten &amp; Backup</span>
+        </button>
+
+        <!-- Theme-Umschalter (Washi Hell / Carbon Studio Dunkel) -->
+        <button id="btn-theme-toggle" type="button"
+          class="min-h-[42px] min-w-[42px] rounded-xl border border-stone-200 dark:border-carbon-700 bg-white dark:bg-carbon-800 hover:bg-stone-100 dark:hover:bg-carbon-700 flex items-center justify-center text-base transition"
+          title="Washi-Modus (Hell) / Carbon Studio (Dunkel) umschalten" aria-label="Farbschema umschalten">
+          <span id="theme-icon">☀️</span>
+        </button>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HAUPTBEREICH                                                          -->
+  <!-- ===================================================================== -->
+  <main class="max-w-[1600px] mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- 1. LIVE-KPI-LEISTE -->
+    <section aria-label="Kennzahlen" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+
+      <!-- KPI 1: Tage & Tempel -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-3.5 border border-stone-200/80 dark:border-carbon-700/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Etappen &amp; Fortschritt</span>
+          <span id="kpi-temples" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">0 / 88 Tempel</span>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-done-days" class="text-2xl font-bold tracking-tight">0</span>
+          <span id="kpi-total-days" class="text-xs sm:text-sm text-stone-500 dark:text-stone-400">/ 28 Tage erledigt</span>
+        </div>
+        <div class="mt-2 w-full h-1.5 rounded-full bg-stone-100 dark:bg-carbon-700 overflow-hidden">
+          <div id="kpi-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Gesamtdistanz & Aufstieg / Abstieg -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-3.5 border border-stone-200/80 dark:border-carbon-700/80 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Gesamtdistanz &amp; Höhenmeter</span>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-distance" class="text-2xl font-bold tracking-tight">0,0</span>
+          <span class="text-sm text-stone-500 dark:text-stone-400">km</span>
+        </div>
+        <div class="mt-1 text-xs text-stone-600 dark:text-stone-300 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+          <span id="kpi-ascent" class="font-medium">↗ 0 Hm</span>
+          <span id="kpi-descent" class="font-medium text-stone-500 dark:text-stone-400">↘ 0 Hm</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: Gebuchte Hotels -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-3.5 border border-stone-200/80 dark:border-carbon-700/80 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Gebuchte Hotels</span>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-booked-days" class="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">0</span>
+          <span id="kpi-booked-total" class="text-sm text-stone-500 dark:text-stone-400">/ 28 Tage</span>
+        </div>
+        <div id="kpi-booked-sub" class="mt-1 text-xs text-stone-500 dark:text-stone-400 truncate">
+          0 angefragt · 28 offen
+        </div>
+      </div>
+
+      <!-- KPI 4: Ruhetage & Planung -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-3.5 border border-stone-200/80 dark:border-carbon-700/80 shadow-sm flex flex-col justify-between">
+        <span class="text-xs font-medium text-stone-500 dark:text-stone-400">Ruhetage &amp; Planung</span>
+        <div class="mt-1.5 flex items-baseline gap-1.5">
+          <span id="kpi-rest-days" class="text-2xl font-bold tracking-tight text-sky-600 dark:text-sky-400">0</span>
+          <span class="text-sm text-stone-500 dark:text-stone-400">Ruhetage</span>
+        </div>
+        <div id="kpi-walk-days" class="mt-1 text-xs text-stone-500 dark:text-stone-400 truncate">
+          0 Pilgertage · 0 angepasst
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 2. FILTER-, SUCH- & SPALTENSTEUERUNG -->
+    <section aria-label="Filter und Tabellensteuerung" class="bg-white dark:bg-carbon-800 rounded-2xl p-3.5 sm:p-4 border border-stone-200/80 dark:border-carbon-700/80 shadow-sm space-y-3">
+
+      <!-- Zeile 1: Volltextsuche, Dropdown-Filter, Ansicht & + Neuer Tag -->
+      <div class="flex flex-col xl:flex-row gap-2.5 items-stretch xl:items-center justify-between">
+
+        <!-- Volltextsuche über alle 22 Spalten -->
+        <div class="relative flex-1 min-w-[220px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 pointer-events-none text-sm">🔍</span>
+          <input id="search-input" type="search" placeholder="Volltextsuche über alle 22 Spalten (z. B. T12, Seilbahn, Takkyubin, Takamatsu)…"
+            class="w-full min-h-[42px] pl-9 pr-3 py-1.5 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition" />
+        </div>
+
+        <!-- Dropdown-Filter & Aktionen -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filter-status" aria-label="Filter nach Status"
+            class="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <option value="alle">Status: Alle</option>
+            <option value="offen">offen</option>
+            <option value="erledigt">erledigt</option>
+            <option value="ruhetag">ruhetag</option>
+            <option value="angepasst">angepasst</option>
+          </select>
+
+          <select id="filter-booking" aria-label="Filter nach Buchungsstatus"
+            class="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <option value="alle">Hotel: Alle</option>
+            <option value="offen">offen</option>
+            <option value="angefragt">angefragt</option>
+            <option value="gebucht">gebucht</option>
+            <option value="stornierbar">stornierbar</option>
+            <option value="bezahlt">bezahlt</option>
+          </select>
+
+          <select id="filter-hub" aria-label="Filter nach Hub"
+            class="min-h-[42px] px-2.5 py-1.5 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-xs sm:text-sm max-w-[180px] focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+            <option value="alle">Hub: Alle</option>
+          </select>
+
+          <!-- Ansichts-Umschalter: CSV-Tabelle vs. Karten -->
+          <div class="inline-flex rounded-xl bg-washi-100 dark:bg-carbon-900 p-1 border border-stone-200 dark:border-carbon-700">
+            <button id="btn-view-table" type="button"
+              class="min-h-[34px] px-2.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5"
+              title="CSV 1:1 Tabelle">
+              <span>☰</span><span>Tabelle</span>
+            </button>
+            <button id="btn-view-cards" type="button"
+              class="min-h-[34px] px-2.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5"
+              title="Smartphone-Kartenansicht">
+              <span>⊞</span><span>Karten</span>
+            </button>
+          </div>
+
+          <!-- + Neuer Tag -->
+          <button id="btn-add-day" type="button"
+            class="min-h-[42px] px-3.5 py-1.5 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-carbon-950 text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <span>＋</span><span>Neuer Tag</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zeile 2: Präfektur-Chips & Auto-Gesamtzeit Toggle -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div id="prefecture-chips" class="flex flex-wrap items-center gap-1.5">
+          <!-- Wird per JS gerendert -->
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Toggle: Gesamtzeit automatisch berechnen -->
+          <label class="inline-flex items-center gap-2 text-xs text-stone-600 dark:text-stone-300 cursor-pointer select-none px-2.5 py-1.5 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700"
+            title="Wenn aktiv, wird Gesamtzeit automatisch aus Reine Gehzeit + Fahrtzeit ÖV/Taxi + Tempelzeit + Pausen berechnet">
+            <input id="toggle-auto-total-time" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500 w-3.5 h-3.5" />
+            <span>Σ Gesamtzeit automatisch berechnen</span>
+          </label>
+
+          <span id="filter-result-count" class="text-xs text-stone-500 dark:text-stone-400">
+            Lade Etappen…
+          </span>
+        </div>
+      </div>
+
+      <!-- Zeile 3: Spalten-Gruppen & Einzelspalten-Steuerung (für Tabellenansicht) -->
+      <div id="column-controls-bar" class="pt-2.5 border-t border-stone-200/70 dark:border-carbon-700/70 flex flex-wrap items-center justify-between gap-2">
+        <div id="column-group-buttons" class="flex flex-wrap items-center gap-1.5">
+          <!-- Schnellansichten per JS -->
+        </div>
+
+        <!-- Einzelne Spalten ein-/ausblenden -->
+        <div class="relative">
+          <button id="btn-column-picker" type="button"
+            class="min-h-[34px] px-3 py-1 rounded-xl text-xs font-medium border border-stone-200 dark:border-carbon-700 bg-washi-50 dark:bg-carbon-900 hover:bg-stone-100 dark:hover:bg-carbon-700 transition flex items-center gap-1.5">
+            <span>⚙️</span>
+            <span id="column-picker-label">Spalten (22/22)</span>
+            <span class="text-[10px] opacity-60">▼</span>
+          </button>
+
+          <div id="column-picker-dropdown" class="hidden absolute right-0 mt-2 w-64 max-h-80 overflow-y-auto rounded-2xl bg-white dark:bg-carbon-800 border border-stone-200 dark:border-carbon-700 shadow-xl p-2 z-40">
+            <div class="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 flex items-center justify-between border-b border-stone-200 dark:border-carbon-700 mb-1">
+              <span>22 CSV-Spalten</span>
+              <button id="btn-show-all-cols" type="button" class="text-indigo-600 dark:text-indigo-400 hover:underline normal-case font-medium">Alle zeigen</button>
+            </div>
+            <div id="column-picker-list" class="space-y-0.5">
+              <!-- Checkboxen per JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3. HAUPTANSICHT: CSV 1:1 LIVE-TABELLE ODER KARTEN -->
+    <section id="stages-container" aria-label="Etappenplan">
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-12 border border-stone-200/80 dark:border-carbon-700/80 text-center text-stone-500 dark:text-stone-400">
+        <div class="inline-block animate-spin text-2xl mb-2">⟳</div>
+        <p class="text-sm">Synchronisiere Pilgerplan mit der Cloud…</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- DETAIL- & BEARBEITUNGS-DRAWER (ALLE 22 CSV-FELDER IN EXAKTER REIHENFOLGE) -->
+  <!-- ===================================================================== -->
+  <div id="drawer-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40 hidden opacity-0 transition-opacity duration-200"></div>
+
+  <aside id="detail-drawer" aria-label="Etappendetails bearbeiten"
+    class="fixed inset-y-0 right-0 z-50 w-full md:w-[620px] lg:w-[680px] bg-washi-50 dark:bg-carbon-900 border-l border-stone-200 dark:border-carbon-700 shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col">
+
+    <!-- Drawer Header -->
+    <div class="px-4 sm:px-6 py-4 bg-white dark:bg-carbon-800 border-b border-stone-200 dark:border-carbon-700 flex items-center justify-between gap-3 shrink-0">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="drawer-day-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-stone-900 text-white dark:bg-stone-100 dark:text-carbon-950">Tag 1</span>
+          <span id="drawer-pref-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-medium">Tokushima</span>
+          <span id="drawer-save-hint" class="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium hidden">✓ Live synchronisiert</span>
+        </div>
+        <h2 id="drawer-title" class="text-base sm:text-lg font-bold truncate mt-1">Etappe bearbeiten</h2>
+      </div>
+      <button id="btn-close-drawer" type="button"
+        class="min-h-[44px] min-w-[44px] rounded-xl border border-stone-200 dark:border-carbon-700 bg-washi-50 dark:bg-carbon-900 hover:bg-stone-200 dark:hover:bg-carbon-700 flex items-center justify-center text-lg transition"
+        aria-label="Schliessen">
+        ✕
+      </button>
+    </div>
+
+    <!-- Drawer Inhalt (Exakt die 22 CSV-Spalten in Reihenfolge 1–22) -->
+    <div id="drawer-body" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
+
+      <!-- Spalten 1–4: Tag, Datum, Präfektur, Status -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">1–4 · Basisdaten</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Tag">1. Tag</label>
+            <input id="field-Tag" data-field="Tag" type="text" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="col-span-1 sm:col-span-3">
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Datum">2. Datum</label>
+            <input id="field-Datum" data-field="Datum" type="text" placeholder="Sa, 16.10.2027" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Präfektur">3. Präfektur</label>
+            <select id="field-Präfektur" data-field="Präfektur" data-immediate="true" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="Tokushima">Tokushima</option>
+              <option value="Kochi">Kochi</option>
+              <option value="Ehime">Ehime</option>
+              <option value="Kagawa">Kagawa</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Status">4. Status</label>
+            <select id="field-Status" data-field="Status" data-immediate="true" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="offen">offen</option>
+              <option value="erledigt">erledigt</option>
+              <option value="ruhetag">ruhetag</option>
+              <option value="angepasst">angepasst</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spalten 5–8: Etappe, Start-Tempel, Ziel-Tempel, Distanz (km) -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">5–8 · Etappe, Tempel &amp; Distanz</h3>
+        <div>
+          <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Etappe">5. Etappe</label>
+          <input id="field-Etappe" data-field="Etappe" type="text" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Start-Tempel">6. Start-Tempel</label>
+            <input id="field-Start-Tempel" data-field="Start-Tempel" type="text" placeholder="1–88" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Ziel-Tempel">7. Ziel-Tempel</label>
+            <input id="field-Ziel-Tempel" data-field="Ziel-Tempel" type="text" placeholder="1–88" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Distanz (km)">8. Distanz (km)</label>
+            <input id="field-Distanz (km)" data-field="Distanz (km)" type="text" placeholder="12,0" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Spalten 9–15: Zeiten & Höhenmeter -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">9–15 · Zeiten &amp; Höhenmeter</h3>
+          <button id="btn-drawer-calc-time" type="button" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 transition">
+            Σ Gesamtzeit neu berechnen
+          </button>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Reine Gehzeit">9. Reine Gehzeit</label>
+            <input id="field-Reine Gehzeit" data-field="Reine Gehzeit" type="text" placeholder="3h 45m" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Fahrtzeit ÖV/Taxi">10. Fahrtzeit ÖV/Taxi</label>
+            <input id="field-Fahrtzeit ÖV/Taxi" data-field="Fahrtzeit ÖV/Taxi" type="text" placeholder="45m" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Tempelzeit">11. Tempelzeit</label>
+            <input id="field-Tempelzeit" data-field="Tempelzeit" type="text" placeholder="1h 40m" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Pausen">12. Pausen</label>
+            <input id="field-Pausen" data-field="Pausen" type="text" placeholder="30m" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Gesamtzeit">13. Gesamtzeit</label>
+            <input id="field-Gesamtzeit" data-field="Gesamtzeit" type="text" placeholder="5h 25m" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Aufstieg (Hm)">14. Aufstieg (Hm)</label>
+            <input id="field-Aufstieg (Hm)" data-field="Aufstieg (Hm)" type="text" placeholder="150" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Abstieg (Hm)">15. Abstieg (Hm)</label>
+            <input id="field-Abstieg (Hm)" data-field="Abstieg (Hm)" type="text" placeholder="150" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Spalte 16: Transport-Mix -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">16 · Transport-Mix</h3>
+        <div id="transport-quick-tags" class="flex flex-wrap gap-2"></div>
+        <input id="field-Transport-Mix" data-field="Transport-Mix" type="text" placeholder="Fuss, JR-Zug, Bus, Taxi…"
+          class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+      </div>
+
+      <!-- Spalten 17–19: Hub, Hotel, Buchungsstatus -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">17–19 · Unterkunft</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Hub">17. Hub</label>
+            <input id="field-Hub" data-field="Hub" type="text" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Buchungsstatus">19. Buchungsstatus</label>
+            <select id="field-Buchungsstatus" data-field="Buchungsstatus" data-immediate="true" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="offen">offen</option>
+              <option value="angefragt">angefragt</option>
+              <option value="gebucht">gebucht</option>
+              <option value="stornierbar">stornierbar</option>
+              <option value="bezahlt">bezahlt</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-stone-600 dark:text-stone-300 mb-1" for="field-Hotel">18. Hotel</label>
+            <input id="field-Hotel" data-field="Hotel" type="text" class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Spalte 20: Notizen -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-2">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400" for="field-Notizen">20 · Notizen</label>
+        <textarea id="field-Notizen" data-field="Notizen" rows="4" placeholder="Wichtige Hinweise, Takkyubin, Taxi-Reservation, Ausrüstung…"
+          class="w-full p-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></textarea>
+      </div>
+
+      <!-- Spalte 21: Schlechtwetter-Alternative -->
+      <div class="rounded-2xl p-4 bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 space-y-2">
+        <label class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sky-800 dark:text-sky-300" for="field-Schlechtwetter-Alternative">
+          <span>🌧️</span>
+          <span>21 · Schlechtwetter-Alternative</span>
+        </label>
+        <textarea id="field-Schlechtwetter-Alternative" data-field="Schlechtwetter-Alternative" rows="3" placeholder="Alternative Route, Bus/JR-Abbruchpunkte bei Starkregen oder Wind…"
+          class="w-full p-3 rounded-xl bg-white/80 dark:bg-carbon-900/80 border border-sky-200/80 dark:border-sky-800/60 text-sm leading-relaxed text-stone-800 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500/50"></textarea>
+      </div>
+
+      <!-- Spalte 22: Google Maps Link -->
+      <div class="bg-white dark:bg-carbon-800 rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 space-y-3">
+        <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400" for="field-Google Maps Link">22 · Google Maps Link</label>
+        <input id="field-Google Maps Link" data-field="Google Maps Link" type="url" placeholder="https://www.google.com/maps/..."
+          class="w-full min-h-[42px] px-3 rounded-xl bg-washi-50 dark:bg-carbon-900 border border-stone-200 dark:border-carbon-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        <a id="btn-drawer-open-maps" href="#" target="_blank" rel="noopener noreferrer"
+          class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <span>🗺️</span>
+          <span>In Google Maps öffnen ↗</span>
+        </a>
+      </div>
+
+      <!-- Tag löschen -->
+      <div class="pt-1 pb-6 flex justify-end">
+        <button id="btn-delete-stage" type="button"
+          class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 transition">
+          🗑️ Diesen Tag löschen
+        </button>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: DATEN & BACKUP                                                 -->
+  <!-- ===================================================================== -->
+  <div id="backup-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-carbon-800 border border-stone-200 dark:border-carbon-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-base font-bold flex items-center gap-2"><span>💾</span><span>Daten &amp; Backup</span></h3>
+        <button id="btn-close-backup-modal" type="button" class="min-h-[38px] min-w-[38px] rounded-xl hover:bg-stone-100 dark:hover:bg-carbon-700 flex items-center justify-center text-base transition" aria-label="Schliessen">✕</button>
+      </div>
+
+      <p class="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
+        Alle Änderungen werden automatisch in der Cloud (Firebase) und lokal gepuffert. Hier kannst du jederzeit Sicherungskopien erstellen oder Dateien einspielen.
+      </p>
+
+      <div class="space-y-2">
+        <button id="action-export-csv" type="button" class="w-full text-left px-4 py-3 rounded-xl border border-stone-200 dark:border-carbon-700 hover:bg-stone-50 dark:hover:bg-carbon-700/70 flex items-center gap-3 transition">
+          <span class="text-xl">📊</span>
+          <div>
+            <div class="text-sm font-semibold">CSV-Export (1:1 Excel)</div>
+            <div class="text-xs text-stone-500 dark:text-stone-400">Exakt 22 Spalten, Semikolon (;), UTF-8 BOM</div>
+          </div>
+        </button>
+
+        <button id="action-export-json" type="button" class="w-full text-left px-4 py-3 rounded-xl border border-stone-200 dark:border-carbon-700 hover:bg-stone-50 dark:hover:bg-carbon-700/70 flex items-center gap-3 transition">
+          <span class="text-xl">📦</span>
+          <div>
+            <div class="text-sm font-semibold">JSON-Backup speichern</div>
+            <div class="text-xs text-stone-500 dark:text-stone-400">Vollständige Sicherungskopie aller Tage</div>
+          </div>
+        </button>
+
+        <button id="action-import-file" type="button" class="w-full text-left px-4 py-3 rounded-xl border border-stone-200 dark:border-carbon-700 hover:bg-stone-50 dark:hover:bg-carbon-700/70 flex items-center gap-3 transition">
+          <span class="text-xl">📥</span>
+          <div>
+            <div class="text-sm font-semibold">CSV oder JSON importieren</div>
+            <div class="text-xs text-stone-500 dark:text-stone-400">Bestehende Datei laden &amp; sofort synchronisieren</div>
+          </div>
+        </button>
+
+        <div class="pt-2 border-t border-stone-200 dark:border-carbon-700">
+          <button id="action-reset-default" type="button" class="w-full text-left px-4 py-3 rounded-xl border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 flex items-center gap-3 transition">
+            <span class="text-xl">🔄</span>
+            <div>
+              <div class="text-sm font-semibold">Originaldaten wiederherstellen</div>
+              <div class="text-xs opacity-80">Doppelt abgesicherter Reset auf die 28 Original-Etappen</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <input id="file-import-input" type="file" accept=".csv,.json" class="hidden" />
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: FIREBASE FEHLER-HINWEIS (ANKLICKBAR BEI ROTEM STATUS-BADGE)     -->
+  <!-- ===================================================================== -->
+  <div id="sync-error-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-carbon-800 border border-rose-300 dark:border-rose-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⚠️</span>
+          <div>
+            <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">Cloud-Sync aktuell nicht aktiv</h3>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Lokaler Schutzmodus (localStorage) aktiv – deine Daten sind sicher.</p>
+          </div>
+        </div>
+        <button id="btn-close-error-modal" type="button" class="min-h-[36px] min-w-[36px] rounded-xl hover:bg-stone-100 dark:hover:bg-carbon-700 flex items-center justify-center transition" aria-label="Schliessen">✕</button>
+      </div>
+
+      <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-xs text-rose-800 dark:text-rose-200 leading-relaxed">
+        <div class="font-semibold mb-1">Ursache:</div>
+        <p id="sync-error-detail-text">Unbekannter Verbindungsfehler.</p>
+      </div>
+
+      <div class="text-xs text-stone-600 dark:text-stone-300 space-y-2 leading-relaxed">
+        <p class="font-semibold text-stone-800 dark:text-stone-100">So behebst du es in der Firebase Console (Projekt: <code>shikoku-2027</code>):</p>
+        <ol class="list-decimal list-inside space-y-1.5">
+          <li><strong>Anonyme Anmeldung aktivieren:</strong> Build → Authentication → Sign-in method → <em>Anonym</em> einschalten.</li>
+          <li><strong>Firestore-Regeln prüfen:</strong> Build → Firestore Database → Regeln → <code>allow read, write: if request.auth != null;</code> veröffentlichen.</li>
+        </ol>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-retry-firebase" type="button" class="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          Erneut verbinden
+        </button>
+        <button id="btn-ok-error-modal" type="button" class="min-h-[40px] px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-stone-200 dark:border-carbon-700 hover:bg-stone-100 dark:hover:bg-carbon-700 transition">
+          Lokal weiterarbeiten
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM BESTÄTIGUNGS-MODAL (Kein alert/confirm!)                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-carbon-800 border border-stone-200 dark:border-carbon-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start gap-3">
+        <span id="modal-icon" class="text-2xl shrink-0">⚠️</span>
+        <div class="space-y-1">
+          <h3 id="modal-title" class="text-base font-bold">Bestätigung erforderlich</h3>
+          <p id="modal-message" class="text-sm text-stone-600 dark:text-stone-300 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="modal-btn-cancel" type="button"
+          class="min-h-[42px] px-4 py-2 rounded-xl text-sm font-medium border border-stone-200 dark:border-carbon-700 hover:bg-stone-100 dark:hover:bg-carbon-700 transition">
+          Abbrechen
+        </button>
+        <button id="modal-btn-confirm" type="button"
+          class="min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-carbon-950 hover:opacity-90 transition">
+          Bestätigen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST BENACHRICHTIGUNG                                                -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 items-center w-full max-w-sm px-4"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ANWENDUNGSLOGIK & FIREBASE FIRESTORE LIVE-SYNC (SDK v11.0.2)          -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      initializeFirestore,
+      getFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      collection,
+      doc,
+      setDoc,
+      deleteDoc,
+      onSnapshot,
+      writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. PERSÖNLICHE FIREBASE-KONFIGURATION (DIREKT EINGEBUNDEN)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDXE1Y_9LBih4k_2VPUkRGfCvnmGunTrig",
+      authDomain: "shikoku-2027.firebaseapp.com",
+      projectId: "shikoku-2027",
+      storageBucket: "shikoku-2027.firebasestorage.app",
+      messagingSenderId: "368973111836",
+      appId: "1:368973111836:web:ee49a10c07e8469e8175d9"
+    };
+
+    const FIRESTORE_COLLECTION = "shikoku2027_etappen";
+    const LS_KEY_STAGES = "shikoku88_2027_stages_v1";
+    const LS_KEY_THEME = "shikoku88_2027_theme_v1";
+    const LS_KEY_AUTOTIME = "shikoku88_2027_autotime_v1";
+
+    // =========================================================================
+    // 2. EXAKTE 22 CSV-SPALTEN & 28 ORIGINAL-ETAPPEN
+    // =========================================================================
+    const CSV_COLUMNS = [
+      "Tag", "Datum", "Präfektur", "Status", "Etappe", "Start-Tempel", "Ziel-Tempel",
+      "Distanz (km)", "Reine Gehzeit", "Fahrtzeit ÖV/Taxi", "Tempelzeit", "Pausen",
+      "Gesamtzeit", "Aufstieg (Hm)", "Abstieg (Hm)", "Transport-Mix", "Hub", "Hotel",
+      "Buchungsstatus", "Notizen", "Schlechtwetter-Alternative", "Google Maps Link"
+    ];
+
+    const INITIAL_STAGES = [
+      {"Tag": "1", "Datum": "Sa, 16.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T1 Ryozenji – T5 Jizoji", "Start-Tempel": "1", "Ziel-Tempel": "5", "Distanz (km)": "12,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 40m", "Pausen": "", "Gesamtzeit": "5h 25m", "Aufstieg (Hm)": "100", "Abstieg (Hm)": "100", "Transport-Mix": "Fuss, JR-Zug, Taxi", "Hub": "Tokushima City", "Hotel": "Noch wählen (z. B. JR Hotel Clement / Daiwa Roynet)", "Buchungsstatus": "offen", "Notizen": "Basis 1 (Nacht 1/6), nur Tagesrucksack. Bei T1 Zeit für Nōkyōcho & erste Stempel einplanen.", "Schlechtwetter-Alternative": "JR Kotoku Line nah – bei Regen Abbruch nach jedem Tempel per Taxi möglich.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%9C%8A%E5%B1%B1%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%B3%B4%E9%96%80%E5%B8%82%E5%A4%A7%E9%BA%BB%E7%94%BA%E6%9D%BF%E6%9D%B1&destination=%E5%9C%B0%E8%94%B5%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E6%9D%BF%E9%87%8E%E9%83%A1%E6%9D%BF%E9%87%8E%E7%94%BA%E7%BE%85%E6%BC%A2&travelmode=walking&waypoints=%E6%A5%B5%E6%A5%BD%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%B3%B4%E9%96%80%E5%B8%82%E5%A4%A7%E9%BA%BB%E7%94%BA%E6%A1%A7%7C%E9%87%91%E6%B3%89%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E6%9D%BF%E9%87%8E%E9%83%A1%E6%9D%BF%E9%87%8E%E7%94%BA%E5%A4%A7%E5%AF%BA%7C%E5%A4%A7%E6%97%A5%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E6%9D%BF%E9%87%8E%E9%83%A1%E6%9D%BF%E9%87%8E%E7%94%BA%E9%BB%92%E8%B0%B7"},
+      {"Tag": "2", "Datum": "So, 17.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T6 Anrakuji – T10 Kirihataji", "Start-Tempel": "6", "Ziel-Tempel": "10", "Distanz (km)": "13,0", "Reine Gehzeit": "4h 15m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 40m", "Pausen": "", "Gesamtzeit": "5h 55m", "Aufstieg (Hm)": "220", "Abstieg (Hm)": "120", "Transport-Mix": "Fuss, JR-Zug, Taxi", "Hub": "Tokushima City", "Hotel": "wie Tag 1", "Buchungsstatus": "offen", "Notizen": "Sonntags dünner Busfahrplan → Taxi ab Itano & ab T10. Bei T10 warten 333 Steinstufen (Stöcke!).", "Schlechtwetter-Alternative": "Steinstufen T10 bei Nässe rutschig; Rückfahrt bequem über JR Tokushima Line.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%AE%89%E6%A5%BD%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E6%9D%BF%E9%87%8E%E9%83%A1%E4%B8%8A%E6%9D%BF%E7%94%BA%E5%BC%95%E9%87%8E&destination=%E5%88%87%E5%B9%A1%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E6%B3%A2%E5%B8%82%E5%B8%82%E5%A0%B4%E7%94%BA%E5%88%87%E5%B9%A1&travelmode=walking&waypoints=%E5%8D%81%E6%A5%BD%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E6%B3%A2%E5%B8%82%E5%9C%9F%E6%88%90%E7%94%BA%E9%AB%98%E5%B0%BE%7C%E7%86%8A%E8%B0%B7%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E6%B3%A2%E5%B8%82%E5%9C%9F%E6%88%90%E7%94%BA%E5%9C%9F%E6%88%90%7C%E6%B3%95%E8%BC%AA%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E6%B3%A2%E5%B8%82%E5%9C%9F%E6%88%90%E7%94%BA%E5%9C%9F%E6%88%90"},
+      {"Tag": "3", "Datum": "Mo, 18.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T11 Fujiidera & T12 Shosanji (entschärft)", "Start-Tempel": "11", "Ziel-Tempel": "12", "Distanz (km)": "11,0", "Reine Gehzeit": "3h 15m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "3h 55m", "Aufstieg (Hm)": "180", "Abstieg (Hm)": "250", "Transport-Mix": "Fuss, JR-Zug, Taxi, Bus", "Hub": "Tokushima City", "Hotel": "wie Tag 1", "Buchungsstatus": "offen", "Notizen": "Taxi zu T12 am Vortag an der Rezeption reservieren! Umgeht 1'100 Hm Steil-Trail (Henro Korogashi).", "Schlechtwetter-Alternative": "Bei Starkregen Talwanderung streichen & direkt per Bus ab Kamiyama zurück nach Tokushima.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E8%97%A4%E4%BA%95%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%90%89%E9%87%8E%E5%B7%9D%E5%B8%82%E9%B4%A8%E5%B3%B6%E7%94%BA%E9%A3%AF%E5%B0%BE&destination=%E7%84%BC%E5%B1%B1%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%90%8D%E8%A5%BF%E9%83%A1%E7%A5%9E%E5%B1%B1%E7%94%BA%E4%B8%8B%E5%88%86&travelmode=walking"},
+      {"Tag": "4", "Datum": "Di, 19.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T13 Dainichiji – T17 Idoji", "Start-Tempel": "13", "Ziel-Tempel": "17", "Distanz (km)": "11,5", "Reine Gehzeit": "3h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 40m", "Pausen": "", "Gesamtzeit": "5h 10m", "Aufstieg (Hm)": "80", "Abstieg (Hm)": "80", "Transport-Mix": "Fuss, Bus, JR-Zug", "Hub": "Tokushima City", "Hotel": "wie Tag 1", "Buchungsstatus": "offen", "Notizen": "Sehr flache, gemütliche Tempelkette durch Vororte & Felder. Top Konbini-Versorgung.", "Schlechtwetter-Alternative": "Bus & JR jederzeit in kurzer Gehdistanz erreichbar.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A7%E6%97%A5%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%BE%B3%E5%B3%B6%E5%B8%82%E4%B8%80%E5%AE%AE%E7%94%BA%E8%A5%BF%E4%B8%81&destination=%E4%BA%95%E6%88%B8%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%BE%B3%E5%B3%B6%E5%B8%82%E5%9B%BD%E5%BA%9C%E7%94%BA%E4%BA%95%E6%88%B8&travelmode=walking&waypoints=%E5%B8%B8%E6%A5%BD%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%BE%B3%E5%B3%B6%E5%B8%82%E5%9B%BD%E5%BA%9C%E7%94%BA%E5%BB%B6%E5%91%BD%7C%E9%98%BF%E6%B3%A2%E5%9B%BD%E5%88%86%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%BE%B3%E5%B3%B6%E5%B8%82%E5%9B%BD%E5%BA%9C%E7%94%BA%E7%9F%A2%E9%87%8E%7C%E8%A6%B3%E9%9F%B3%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%BE%B3%E5%B3%B6%E5%B8%82%E5%9B%BD%E5%BA%9C%E7%94%BA%E8%A6%B3%E9%9F%B3%E5%AF%BA"},
+      {"Tag": "5", "Datum": "Mi, 20.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T18 Onzanji & T19 Tatsueji", "Start-Tempel": "18", "Ziel-Tempel": "19", "Distanz (km)": "10,0", "Reine Gehzeit": "3h", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "3h 40m", "Aufstieg (Hm)": "160", "Abstieg (Hm)": "160", "Transport-Mix": "Fuss, JR-Zug", "Hub": "Tokushima City", "Hotel": "wie Tag 1", "Buchungsstatus": "offen", "Notizen": "JR Mugi Line nach Chuden spart 17 km harten Stadt-Asphalt. Kurzer Tag vor Ruhetag.", "Schlechtwetter-Alternative": "JR Mugi Line direkt an Start & Ziel.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%81%A9%E5%B1%B1%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%B0%8F%E6%9D%BE%E5%B3%B6%E5%B8%82%E7%94%B0%E9%87%8E%E7%94%BA&destination=%E7%AB%8B%E6%B1%9F%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%B0%8F%E6%9D%BE%E5%B3%B6%E5%B8%82%E7%AB%8B%E6%B1%9F%E7%94%BA&travelmode=walking"},
+      {"Tag": "6", "Datum": "Do, 21.10.2027", "Präfektur": "Tokushima", "Status": "ruhetag", "Etappe": "RUHETAG 1 (Tokushima City)", "Start-Tempel": "", "Ziel-Tempel": "", "Distanz (km)": "0,0", "Reine Gehzeit": "–", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "–", "Pausen": "", "Gesamtzeit": "–", "Aufstieg (Hm)": "0", "Abstieg (Hm)": "0", "Transport-Mix": "Bus, Seilbahn", "Hub": "Tokushima City", "Hotel": "wie Tag 1", "Buchungsstatus": "offen", "Notizen": "Basis 1 (Nacht 6/6). Wäsche waschen, Knöchel & Füsse pflegen, ggf. Berg Bizan per Seilbahn.", "Schlechtwetter-Alternative": "Awa-Odori-Museum & Einkaufsarkaden bei Regen.", "Google Maps Link": "https://www.google.com/maps/search/?api=1&query=Tokushima%20City%20Shikoku%20Japan"},
+      {"Tag": "7", "Datum": "Fr, 22.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T20 Kakurinji & T21 Tairyuji (Seilbahn)", "Start-Tempel": "20", "Ziel-Tempel": "21", "Distanz (km)": "9,0", "Reine Gehzeit": "3h", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "3h 40m", "Aufstieg (Hm)": "200", "Abstieg (Hm)": "200", "Transport-Mix": "Fuss, Seilbahn, Mietwagen", "Hub": "Anan City", "Hotel": "Noch wählen (z. B. Route-Inn / Super Hotel Anan)", "Buchungsstatus": "offen", "Notizen": "Mietwagen-Empfehlung Tag 7–8 (oder Taxi ab Anan). Seilbahn rauf & runter zu T21 entschärft Bergpfad.", "Schlechtwetter-Alternative": "Bei Starkwind (Seilbahn-Stopp): Anfahrt über Bergstrasse bis Parkplatz unterhalb T21.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%B6%B4%E6%9E%97%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E5%8B%9D%E6%B5%A6%E9%83%A1%E5%8B%9D%E6%B5%A6%E7%94%BA%E7%94%9F%E5%90%8D&destination=%E5%A4%AA%E9%BE%8D%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E5%8D%97%E5%B8%82%E5%8A%A0%E8%8C%82%E7%94%BA%E9%BE%8D%E5%B1%B1&travelmode=walking"},
+      {"Tag": "8", "Datum": "Sa, 23.10.2027", "Präfektur": "Tokushima", "Status": "offen", "Etappe": "T22 Byodoji & T23 Yakuoji (Finale Tokushima)", "Start-Tempel": "22", "Ziel-Tempel": "23", "Distanz (km)": "14,5", "Reine Gehzeit": "4h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "5h 10m", "Aufstieg (Hm)": "320", "Abstieg (Hm)": "320", "Transport-Mix": "Fuss, JR-Zug, Taxi", "Hub": "Hiwasa (Alt: Anan City)", "Hotel": "Früh buchen oder 2. Nacht Anan per JR (35 Min.)", "Buchungsstatus": "offen", "Notizen": "Zu Fuss ab T22 Richtung Küste bis Yuki/Kiki, dann 1–2 Stationen JR bis Hiwasa (T23).", "Schlechtwetter-Alternative": "Bei Regen ab T22 per Taxi nach JR Aratano und trocken per JR direkt bis Hiwasa.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%B9%B3%E7%AD%89%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E9%98%BF%E5%8D%97%E5%B8%82%E6%96%B0%E9%87%8E%E7%94%BA%E7%A7%8B%E5%B1%B1&destination=%E8%96%AC%E7%8E%8B%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E6%B5%B7%E9%83%A8%E9%83%A1%E7%BE%8E%E6%B3%A2%E7%94%BA%E5%A5%A5%E6%B2%B3%E5%86%85&travelmode=walking"},
+      {"Tag": "9", "Datum": "So, 24.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T24 Hotsumisakiji – T26 Kongochoji (Kap Muroto)", "Start-Tempel": "24", "Ziel-Tempel": "26", "Distanz (km)": "11,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h", "Pausen": "", "Gesamtzeit": "4h 45m", "Aufstieg (Hm)": "250", "Abstieg (Hm)": "250", "Transport-Mix": "Fuss, JR-Zug, Bus", "Hub": "Raum Muroto (Alt: Aki)", "Hotel": "Früh buchen (Alternative: abends weiter nach Aki/Geisei)", "Buchungsstatus": "offen", "Notizen": "Lange ÖV-Anreise ans Kap (oder Mietwagen-Verlängerung bis Kochi). Waldanstieg zu T26 mit Stöcken.", "Schlechtwetter-Alternative": "Küstenbus verbindet T24, T25 und T26 – bei Sturm per Bus abkürzen.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%9C%80%E5%BE%A1%E5%B4%8E%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%AE%A4%E6%88%B8%E5%B8%82%E5%AE%A4%E6%88%B8%E5%B2%AC%E7%94%BA&destination=%E9%87%91%E5%89%9B%E9%A0%82%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%AE%A4%E6%88%B8%E5%B8%82%E5%85%83&travelmode=walking&waypoints=%E6%B4%A5%E7%85%A7%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%AE%A4%E6%88%B8%E5%B8%82%E5%AE%A4%E6%B4%A5"},
+      {"Tag": "10", "Datum": "Mo, 25.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T27 Konomineji & T28 Dainichiji", "Start-Tempel": "27", "Ziel-Tempel": "28", "Distanz (km)": "12,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "4h 25m", "Aufstieg (Hm)": "150", "Abstieg (Hm)": "250", "Transport-Mix": "Fuss, Bus, Taxi, JR-Zug", "Hub": "Kochi City", "Hotel": "Noch wählen (Basis 3, Nacht 1/4 – z. B. Dormy Inn / JR Clement)", "Buchungsstatus": "offen", "Notizen": "Bus spart 27 km Asphalt. Taxi zu T27 (430 m, extrem steil!) zwingend nutzen. Ab Gomen 15 Min. nach Kochi.", "Schlechtwetter-Alternative": "Ab T28 per Taxi zurück nach Noichi & Zug nach Kochi.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E7%A5%9E%E5%B3%AF%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%AE%89%E8%8A%B8%E9%83%A1%E5%AE%89%E7%94%B0%E7%94%BA%E5%94%90%E6%B5%9C&destination=%E5%A4%A7%E6%97%A5%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%A6%99%E5%8D%97%E5%B8%82%E9%87%8E%E5%B8%82%E7%94%BA%E6%AF%8D%E4%BB%A3%E5%AF%BA&travelmode=walking"},
+      {"Tag": "11", "Datum": "Di, 26.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T29 Kokubunji – T32 Zenjibuji", "Start-Tempel": "29", "Ziel-Tempel": "32", "Distanz (km)": "15,5", "Reine Gehzeit": "4h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "6h 05m", "Aufstieg (Hm)": "220", "Abstieg (Hm)": "200", "Transport-Mix": "Fuss, JR-Zug, Bus", "Hub": "Kochi City", "Hotel": "wie Tag 10", "Buchungsstatus": "offen", "Notizen": "Tagesrucksack-Etappe! Neben T31 liegt der sehenswerte Makino Botanical Garden.", "Schlechtwetter-Alternative": "Stadtbusse verbinden Mt. Godaisan (T31) und T32 direkt mit Kochi Zentrum.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%9C%9F%E4%BD%90%E5%9B%BD%E5%88%86%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%8D%97%E5%9B%BD%E5%B8%82%E5%9B%BD%E5%88%86&destination=%E7%A6%85%E5%B8%AB%E5%B3%B0%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%8D%97%E5%9B%BD%E5%B8%82%E5%8D%81%E5%B8%82&travelmode=walking&waypoints=%E5%96%84%E6%A5%BD%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%AB%98%E7%9F%A5%E5%B8%82%E4%B8%80%E5%AE%AE%E3%81%97%E3%81%AA%E3%81%AD%7C%E7%AB%B9%E6%9E%97%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%AB%98%E7%9F%A5%E5%B8%82%E4%BA%94%E5%8F%B0%E5%B1%B1"},
+      {"Tag": "12", "Datum": "Mi, 27.10.2027", "Präfektur": "Kochi", "Status": "ruhetag", "Etappe": "RUHETAG 2 (Kochi City)", "Start-Tempel": "", "Ziel-Tempel": "", "Distanz (km)": "0,0", "Reine Gehzeit": "–", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "–", "Pausen": "", "Gesamtzeit": "–", "Aufstieg (Hm)": "0", "Abstieg (Hm)": "0", "Transport-Mix": "Bus", "Hub": "Kochi City", "Hotel": "wie Tag 10", "Buchungsstatus": "offen", "Notizen": "Basis 3 (Nacht 3/4). Wäsche waschen, Erholung im 6-Tage-Rhythmus, Hirome-Markt besuchen.", "Schlechtwetter-Alternative": "Überdachte Obiyamachi-Einkaufsarkade & Hirome-Markt.", "Google Maps Link": "https://www.google.com/maps/search/?api=1&query=Kochi%20City%20Shikoku%20Japan"},
+      {"Tag": "13", "Datum": "Do, 28.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T33 Sekkeiji – T35 Kiyotakiji", "Start-Tempel": "33", "Ziel-Tempel": "35", "Distanz (km)": "16,0", "Reine Gehzeit": "4h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h", "Pausen": "", "Gesamtzeit": "5h 45m", "Aufstieg (Hm)": "180", "Abstieg (Hm)": "180", "Transport-Mix": "Fuss, Bus, Fähre", "Hub": "Kochi City", "Hotel": "wie Tag 10", "Buchungsstatus": "offen", "Notizen": "Kostenlose Urado-Fähre fährt ca. stündlich (Abfahrtszeit prüfen). Letzter km hoch zu T35 zieht an.", "Schlechtwetter-Alternative": "Bei Sturm fährt der Linienbus über die Urado-Brücke; Abbruch in Takaoka möglich.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%9B%AA%E8%B9%8A%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%AB%98%E7%9F%A5%E5%B8%82%E9%95%B7%E6%B5%9C&destination=%E6%B8%85%E6%BB%9D%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%9C%9F%E4%BD%90%E5%B8%82%E9%AB%98%E5%B2%A1%E7%94%BA&travelmode=walking&waypoints=%E7%A8%AE%E9%96%93%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%AB%98%E7%9F%A5%E5%B8%82%E6%98%A5%E9%87%8E%E7%94%BA%E7%A7%8B%E5%B1%B1"},
+      {"Tag": "14", "Datum": "Fr, 29.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T36 Shoryuji & T37 Iwamotoji (Etappensprung)", "Start-Tempel": "36", "Ziel-Tempel": "37", "Distanz (km)": "11,0", "Reine Gehzeit": "3h 15m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "3h 55m", "Aufstieg (Hm)": "150", "Abstieg (Hm)": "150", "Transport-Mix": "Fuss, Bus, JR-Zug", "Hub": "Nakamura / Shimanto City", "Hotel": "Noch wählen (Basis 4, Nacht 1/2 – Business-Hotel am Bahnhof)", "Buchungsstatus": "offen", "Notizen": "Überbrückt 58 km Tunnel & Asphalt zwischen Usa und Kubokawa. Koffer ins Schliessfach Kubokawa.", "Schlechtwetter-Alternative": "T37 liegt nur 10 Min. vom JR-Bahnhof Kubokawa entfernt.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%9D%92%E9%BE%8D%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%9C%9F%E4%BD%90%E5%B8%82%E5%AE%87%E4%BD%90%E7%94%BA%E7%AB%9C&destination=%E5%B2%A9%E6%9C%AC%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E9%AB%98%E5%B2%A1%E9%83%A1%E5%9B%9B%E4%B8%87%E5%8D%81%E7%94%BA%E8%8C%82%E4%B8%B2%E7%94%BA&travelmode=walking"},
+      {"Tag": "15", "Datum": "Sa, 30.10.2027", "Präfektur": "Kochi", "Status": "offen", "Etappe": "T38 Kongofukuji (Kap Ashizuri)", "Start-Tempel": "38", "Ziel-Tempel": "38", "Distanz (km)": "11,0", "Reine Gehzeit": "3h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "20 Min.", "Pausen": "", "Gesamtzeit": "3h 50m", "Aufstieg (Hm)": "200", "Abstieg (Hm)": "200", "Transport-Mix": "Fuss, Bus", "Hub": "Nakamura / Shimanto City", "Hotel": "wie Tag 14", "Buchungsstatus": "offen", "Notizen": "Nur Tagesrucksack! 8–10 km vor dem Kap aussteigen & den Küstenpfad wandern, per Bus zurück.", "Schlechtwetter-Alternative": "Bei Regen direkt per Bus bis vor das Tempeltor von T38 fahren.", "Google Maps Link": "https://www.google.com/maps/search/?api=1&query=%E9%87%91%E5%89%9B%E7%A6%8F%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%9C%9F%E4%BD%90%E6%B8%85%E6%B0%B4%E5%B8%82%E8%B6%B3%E6%91%BA%E5%B2%AC"},
+      {"Tag": "16", "Datum": "So, 31.10.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T39 Enkoji & T40 Kanjizaiji (Grenze Ehime)", "Start-Tempel": "39", "Ziel-Tempel": "40", "Distanz (km)": "11,5", "Reine Gehzeit": "3h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "4h 10m", "Aufstieg (Hm)": "140", "Abstieg (Hm)": "140", "Transport-Mix": "Fuss, JR-Zug, Bus", "Hub": "Uwajima", "Hotel": "Noch wählen (1 Nacht – Business-Hotel am JR-Bahnhof)", "Buchungsstatus": "offen", "Notizen": "Sonntags-Busfahrplan Sukumo–Johen–Uwajima am Vorabend prüfen! Bus spart 26 km Strassenpass.", "Schlechtwetter-Alternative": "Direkte Busverbindung Sukumo → Johen (T40) → Uwajima.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%BB%B6%E5%85%89%E5%AF%BA%20%E9%AB%98%E7%9F%A5%E7%9C%8C%E5%AE%BF%E6%AF%9B%E5%B8%82%E5%B9%B3%E7%94%B0%E7%94%BA%E4%B8%AD%E5%B1%B1&destination=%E8%A6%B3%E8%87%AA%E5%9C%A8%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E5%8D%97%E5%AE%87%E5%92%8C%E9%83%A1%E6%84%9B%E5%8D%97%E7%94%BA%E5%BE%A1%E8%8D%98%E5%B9%B3%E5%9F%8E&travelmode=walking"},
+      {"Tag": "17", "Datum": "Mo, 01.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T41 Ryukoji – T43 Meisekiji (Haigano-Pass)", "Start-Tempel": "41", "Ziel-Tempel": "43", "Distanz (km)": "15,0", "Reine Gehzeit": "4h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h", "Pausen": "", "Gesamtzeit": "5h 45m", "Aufstieg (Hm)": "350", "Abstieg (Hm)": "320", "Transport-Mix": "Fuss, JR-Zug", "Hub": "Matsuyama", "Hotel": "Noch wählen (Basis 5, Nacht 1/4 – früh buchen wegen Feiertag 3.11.!)", "Buchungsstatus": "offen", "Notizen": "Tipp: Hauptgepäck per Takkyubin von Uwajima nach Matsuyama senden → leichter Pass-Tag!", "Schlechtwetter-Alternative": "Bei Starkregen ab T42 per Taxi zurück zu JR & direkt nach Unomachi (2 km flach zu T43).", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%BE%8D%E5%85%89%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E5%AE%87%E5%92%8C%E5%B3%B6%E5%B8%82%E4%B8%89%E9%96%93%E7%94%BA%E6%88%B8%E9%9B%81&destination=%E6%98%8E%E7%9F%B3%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E4%BA%88%E5%B8%82%E5%AE%87%E5%92%8C%E7%94%BA%E6%98%8E%E7%9F%B3&travelmode=walking&waypoints=%E4%BB%8F%E6%9C%A8%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E5%AE%87%E5%92%8C%E5%B3%B6%E5%B8%82%E4%B8%89%E9%96%93%E7%94%BA%E5%89%87"},
+      {"Tag": "18", "Datum": "Di, 02.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T44 Daihoji & T45 Iwayaji (Kumakogen)", "Start-Tempel": "44", "Ziel-Tempel": "45", "Distanz (km)": "10,0", "Reine Gehzeit": "3h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "40 Min.", "Pausen": "", "Gesamtzeit": "4h 10m", "Aufstieg (Hm)": "220", "Abstieg (Hm)": "220", "Transport-Mix": "Fuss, Bus, Taxi", "Hub": "Matsuyama", "Hotel": "wie Tag 17", "Buchungsstatus": "offen", "Notizen": "JR-Bus nach Kuma Kogen; Bus/Taxi zu T45 spart den steilen Bergkamm. Stöcke für Steinstufen bei T45!", "Schlechtwetter-Alternative": "Holzleiter zur Höhle auslassen; Taxi direkt ab Haltestelle Iwayaji zurück nach Kuma.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%A4%A7%E5%AE%9D%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%B8%8A%E6%B5%AE%E7%A9%B4%E9%83%A1%E4%B9%85%E4%B8%87%E9%AB%98%E5%8E%9F%E7%94%BA%E8%8F%85%E7%94%9F&destination=%E5%B2%A9%E5%B1%8B%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%B8%8A%E6%B5%AE%E7%A9%B4%E9%83%A1%E4%B9%85%E4%B8%87%E9%AB%98%E5%8E%9F%E7%94%BA%E4%B8%83%E9%B3%A5&travelmode=walking"},
+      {"Tag": "19", "Datum": "Mi, 03.11.2027", "Präfektur": "Ehime", "Status": "ruhetag", "Etappe": "RUHETAG 3 (Matsuyama – Feiertag Bunka no Hi)", "Start-Tempel": "", "Ziel-Tempel": "", "Distanz (km)": "0,0", "Reine Gehzeit": "–", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "–", "Pausen": "", "Gesamtzeit": "–", "Aufstieg (Hm)": "0", "Abstieg (Hm)": "0", "Transport-Mix": "Bus, Seilbahn", "Hub": "Matsuyama", "Hotel": "wie Tag 17", "Buchungsstatus": "offen", "Notizen": "3. Nov. ist japanischer Nationalfeiertag – idealer Stadtruhetag ohne Landbus-Stress! Hotels früh buchen.", "Schlechtwetter-Alternative": "Überdachte Einkaufspassage Okaido & Dogo-Arkade.", "Google Maps Link": "https://www.google.com/maps/search/?api=1&query=Matsuyama%20Shikoku%20Japan"},
+      {"Tag": "20", "Datum": "Do, 04.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T46 Joruriji – T51 Ishiteji (Matsuyama-Kette)", "Start-Tempel": "46", "Ziel-Tempel": "51", "Distanz (km)": "13,5", "Reine Gehzeit": "4h 15m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "2h", "Pausen": "", "Gesamtzeit": "6h 15m", "Aufstieg (Hm)": "130", "Abstieg (Hm)": "130", "Transport-Mix": "Fuss, Bus", "Hub": "Matsuyama", "Hotel": "wie Tag 17", "Buchungsstatus": "offen", "Notizen": "Traumhafter, flacher Wandertag: 6 Tempel am Stück mit Tagesrucksack, ab Dogo per Tram heim.", "Schlechtwetter-Alternative": "Dichtes Stadtbus- und Tramnetz entlang der gesamten Strecke.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%B5%84%E7%91%A0%E7%92%83%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E6%B5%84%E7%91%A0%E7%92%83%E7%94%BA&destination=%E7%9F%B3%E6%89%8B%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E7%9F%B3%E6%89%8B&travelmode=walking&waypoints=%E5%85%AB%E5%9D%82%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E6%B5%84%E7%91%A0%E7%92%83%E7%94%BA%E5%85%AB%E5%9D%82%7C%E8%A5%BF%E6%9E%97%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E9%AB%98%E4%BA%95%E7%94%BA%7C%E6%B5%84%E5%9C%9F%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E9%B7%B9%E5%AD%90%E7%94%BA%7C%E7%B9%81%E5%A4%9A%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E7%95%91%E5%AF%BA%E7%94%BA"},
+      {"Tag": "21", "Datum": "Fr, 05.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T52 Taisanji – T55 Nankobo (Wechsel Imabari)", "Start-Tempel": "52", "Ziel-Tempel": "55", "Distanz (km)": "12,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "5h 05m", "Aufstieg (Hm)": "160", "Abstieg (Hm)": "160", "Transport-Mix": "Fuss, Bus, JR-Zug", "Hub": "Imabari", "Hotel": "Noch wählen (Basis 6, Nacht 1/2 – Bahnhofsnähe)", "Buchungsstatus": "offen", "Notizen": "JR ab Wake spart 32 km Küsten-Asphalt! Nachmittags lockere Runde zu T54 & T55 (1 km vom Bahnhof).", "Schlechtwetter-Alternative": "T54 Enmeiji bei Müdigkeit/Regen per kurzem Taxi ab Imabari.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%A4%AA%E5%B1%B1%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E5%A4%AA%E5%B1%B1%E5%AF%BA%E7%94%BA&destination=%E5%8D%97%E5%85%89%E5%9D%8A%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E5%88%A5%E5%AE%AE%E7%94%BA&travelmode=walking&waypoints=%E5%86%86%E6%98%8E%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E6%9D%BE%E5%B1%B1%E5%B8%82%E5%92%8C%E6%B0%97%E7%94%BA%7C%E5%BB%B6%E5%91%BD%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E9%98%BF%E6%96%B9"},
+      {"Tag": "22", "Datum": "Sa, 06.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T56 Taisanji – T59 Kokubunji (inkl. Bergtempel T58)", "Start-Tempel": "56", "Ziel-Tempel": "59", "Distanz (km)": "13,0", "Reine Gehzeit": "4h", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "5h 20m", "Aufstieg (Hm)": "180", "Abstieg (Hm)": "250", "Transport-Mix": "Fuss, Taxi, Bus", "Hub": "Imabari", "Hotel": "wie Tag 21", "Buchungsstatus": "offen", "Notizen": "Taxi ab T57 hoch zu T58 Senyuji (und bei Knöchelbedarf auch runter) spart steilen Anstieg.", "Schlechtwetter-Alternative": "Direkte Rückfahrt per Bus/JR ab T59 nach Imabari.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%B3%B0%E5%B1%B1%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E5%B0%8F%E6%B3%89&destination=%E4%BC%8A%E4%BA%88%E5%9B%BD%E5%88%86%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E5%9B%BD%E5%88%86&travelmode=walking&waypoints=%E6%A0%84%E7%A6%8F%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E7%8E%89%E5%B7%9D%E7%94%BA%E5%85%AB%E5%B9%A1%7C%E4%BB%99%E9%81%8A%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E4%BB%8A%E6%B2%BB%E5%B8%82%E7%8E%89%E5%B7%9D%E7%94%BA%E5%88%A5%E6%89%80"},
+      {"Tag": "23", "Datum": "So, 07.11.2027", "Präfektur": "Ehime", "Status": "offen", "Etappe": "T60 Yokomineji – T64 Maegamiji (Shuttle-Trick)", "Start-Tempel": "60", "Ziel-Tempel": "64", "Distanz (km)": "11,5", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 40m", "Pausen": "", "Gesamtzeit": "5h 25m", "Aufstieg (Hm)": "160", "Abstieg (Hm)": "160", "Transport-Mix": "Fuss, JR-Zug, Bus, Taxi", "Hub": "Iyo-Saijo (Alt: Imabari)", "Hotel": "Noch wählen (1 Nacht – oder 3. Nacht Imabari via JR 25 Min.)", "Buchungsstatus": "offen", "Notizen": "Offizieller Yokomineji-Shuttlebus bringt euch bis 500 m vor T60 (745 m)! Fahrzeiten morgens fix planen.", "Schlechtwetter-Alternative": "T61–T64 liegen flach und direkt entlang der JR-Linie.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%A8%AA%E5%B3%B0%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E6%9D%A1%E5%B8%82%E5%B0%8F%E6%9D%BE%E7%94%BA%E7%9F%B3%E9%8E%9A&destination=%E5%89%8D%E7%A5%9E%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E6%9D%A1%E5%B8%82%E6%B4%B2%E4%B9%8B%E5%86%85&travelmode=walking&waypoints=%E9%A6%99%E5%9C%92%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E6%9D%A1%E5%B8%82%E5%B0%8F%E6%9D%BE%E7%94%BA%E5%8D%97%E5%B7%9D%7C%E5%AE%9D%E5%AF%BF%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E6%9D%A1%E5%B8%82%E5%B0%8F%E6%9D%BE%E7%94%BA%E6%96%B0%E5%B1%8B%E6%95%B7%7C%E5%90%89%E7%A5%A5%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E8%A5%BF%E6%9D%A1%E5%B8%82%E6%B0%B7%E8%A6%8B"},
+      {"Tag": "24", "Datum": "Mo, 08.11.2027", "Präfektur": "Kagawa", "Status": "offen", "Etappe": "T65 Sankakuji – T69 Kannonji (Unpenji Seilbahn)", "Start-Tempel": "65", "Ziel-Tempel": "69", "Distanz (km)": "11,5", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 40m", "Pausen": "", "Gesamtzeit": "5h 25m", "Aufstieg (Hm)": "140", "Abstieg (Hm)": "220", "Transport-Mix": "Fuss, JR-Zug, Taxi, Seilbahn", "Hub": "Marugame (Alt: Takamatsu)", "Hotel": "Noch wählen (Basis 7, Nacht 1/2 – Bahnhof Marugame)", "Buchungsstatus": "offen", "Notizen": "Koffer in Kawanoe einschliessen oder per Takkyubin vorausschicken. Unpenji Ropeway (911 m) als Highlight!", "Schlechtwetter-Alternative": "Bei Seilbahn-Ausfall (Starkwind) fährt Taxi über Bergstrasse hoch zu T66.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E4%B8%89%E8%A7%92%E5%AF%BA%20%E6%84%9B%E5%AA%9B%E7%9C%8C%E5%9B%9B%E5%9B%BD%E4%B8%AD%E5%A4%AE%E5%B8%82%E9%87%91%E7%94%B0%E7%94%BA%E4%B8%89%E8%A7%92%E5%AF%BA&destination=%E8%A6%B3%E9%9F%B3%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E8%A6%B3%E9%9F%B3%E5%AF%BA%E5%B8%82%E5%85%AB%E5%B9%A1%E7%94%BA&travelmode=walking&waypoints=%E9%9B%B2%E8%BE%BA%E5%AF%BA%20%E5%BE%B3%E5%B3%B6%E7%9C%8C%E4%B8%89%E5%A5%BD%E5%B8%82%E6%B1%A0%E7%94%B0%E7%94%BA%E7%99%BD%E5%9C%B0%7C%E5%A4%A7%E8%88%88%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E4%B8%89%E8%B1%8A%E5%B8%82%E5%B1%B1%E6%9C%AC%E7%94%BA%E8%BE%BB%7C%E7%A5%9E%E6%81%B5%E9%99%A2%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E8%A6%B3%E9%9F%B3%E5%AF%BA%E5%B8%82%E5%85%AB%E5%B9%A1%E7%94%BA"},
+      {"Tag": "25", "Datum": "Di, 09.11.2027", "Präfektur": "Kagawa", "Status": "offen", "Etappe": "T70 Motoyamaji – T76 Konzoji (Zentsuji-Cluster)", "Start-Tempel": "70", "Ziel-Tempel": "76", "Distanz (km)": "13,5", "Reine Gehzeit": "4h 15m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "2h 20m", "Pausen": "", "Gesamtzeit": "6h 35m", "Aufstieg (Hm)": "130", "Abstieg (Hm)": "180", "Transport-Mix": "Fuss, JR-Zug, Taxi", "Hub": "Marugame (Alt: Takamatsu)", "Hotel": "wie Tag 24", "Buchungsstatus": "offen", "Notizen": "Taxi zum oberen Parkplatz von T71 spart 75 % der 540 Stufen! Ab T72 extrem dankbares, flaches Pilgern.", "Schlechtwetter-Alternative": "JR-Bahnhöfe Zentsuji & Konzoji in unmittelbarer Nähe.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E6%9C%AC%E5%B1%B1%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E4%B8%89%E8%B1%8A%E5%B8%82%E8%B1%8A%E4%B8%AD%E7%94%BA%E6%9C%AC%E5%B1%B1&destination=%E9%87%91%E5%80%89%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%96%84%E9%80%9A%E5%AF%BA%E5%B8%82%E9%87%91%E8%94%B5%E5%AF%BA%E7%94%BA&travelmode=walking&waypoints=%E5%BC%A5%E8%B0%B7%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E4%B8%89%E8%B1%8A%E5%B8%82%E4%B8%89%E9%87%8E%E7%94%BA%E5%A4%A7%E8%A6%8B%7C%E6%9B%BC%E8%8D%BC%E7%BE%85%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%96%84%E9%80%9A%E5%AF%BA%E5%B8%82%E5%90%89%E5%8E%9F%E7%94%BA%7C%E5%87%BA%E9%87%88%E8%BF%A6%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%96%84%E9%80%9A%E5%AF%BA%E5%B8%82%E5%90%89%E5%8E%9F%E7%94%BA%7C%E7%94%B2%E5%B1%B1%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%96%84%E9%80%9A%E5%AF%BA%E5%B8%82%E5%BC%98%E7%94%B0%E7%94%BA%7C%E5%96%84%E9%80%9A%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%96%84%E9%80%9A%E5%AF%BA%E5%B8%82%E5%96%84%E9%80%9A%E5%AF%BA%E7%94%BA"},
+      {"Tag": "26", "Datum": "Mi, 10.11.2027", "Präfektur": "Kagawa", "Status": "offen", "Etappe": "T77 Doryuji – T80 Kokubunji (Flacher Erholungstag)", "Start-Tempel": "77", "Ziel-Tempel": "80", "Distanz (km)": "12,0", "Reine Gehzeit": "3h 30m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "4h 50m", "Aufstieg (Hm)": "60", "Abstieg (Hm)": "60", "Transport-Mix": "Fuss, JR-Zug", "Hub": "Takamatsu", "Hotel": "Noch wählen (Basis 8, Nacht 1/3 – JR Clement / Daiwa Roynet)", "Buchungsstatus": "offen", "Notizen": "Bewusst leicht & flach als Aktiv-Erholung! Nachmittags früh in Takamatsu einchecken & Wäsche waschen.", "Schlechtwetter-Alternative": "Mit JR Utazu → Sakaide auf ~8 km verkürzbar.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E9%81%93%E9%9A%86%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E4%BB%B2%E5%A4%9A%E5%BA%A6%E9%83%A1%E5%A4%9A%E5%BA%A6%E6%B4%A5%E7%94%BA%E5%8C%97%E9%B4%A8&destination=%E8%AE%83%E5%B2%90%E5%9B%BD%E5%88%86%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%AB%98%E6%9D%BE%E5%B8%82%E5%9B%BD%E5%88%86%E5%AF%BA%E7%94%BA%E5%9B%BD%E5%88%86&travelmode=walking&waypoints=%E9%83%B7%E7%85%A7%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E7%B6%BE%E6%AD%8C%E9%83%A1%E5%AE%87%E5%A4%9A%E6%B4%A5%E7%94%BA%7C%E5%A4%A9%E7%9A%87%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%9D%82%E5%87%BA%E5%B8%82%E8%A5%BF%E5%BA%84%E7%94%BA"},
+      {"Tag": "27", "Datum": "Do, 11.11.2027", "Präfektur": "Kagawa", "Status": "offen", "Etappe": "T81 Shiromineji – T84 Yashimaji (Plateaus)", "Start-Tempel": "81", "Ziel-Tempel": "84", "Distanz (km)": "11,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "5h 05m", "Aufstieg (Hm)": "200", "Abstieg (Hm)": "200", "Transport-Mix": "Fuss, JR-Zug, Taxi, Bus", "Hub": "Takamatsu", "Hotel": "wie Tag 26", "Buchungsstatus": "offen", "Notizen": "Vorbestelltes Taxi zu T81, schöner 5 km Höhenpfad zu T82 & Taxi runter. Yashima-Shuttlebus zu T84!", "Schlechtwetter-Alternative": "Optional 1-Tages-Mietwagen ab Bahnhof Takamatsu löst T81/T82 völlig flexibel.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E7%99%BD%E5%B3%AF%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E5%9D%82%E5%87%BA%E5%B8%82%E9%9D%92%E6%B5%B7%E7%94%BA&destination=%E5%B1%8B%E5%B3%B6%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%AB%98%E6%9D%BE%E5%B8%82%E5%B1%8B%E5%B3%B6%E6%9D%B1%E7%94%BA&travelmode=walking&waypoints=%E6%A0%B9%E9%A6%99%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%AB%98%E6%9D%BE%E5%B8%82%E4%B8%AD%E5%B1%B1%E7%94%BA%7C%E4%B8%80%E5%AE%AE%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%AB%98%E6%9D%BE%E5%B8%82%E4%B8%80%E5%AE%AE%E7%94%BA"},
+      {"Tag": "28", "Datum": "Fr, 12.11.2027", "Präfektur": "Kagawa", "Status": "offen", "Etappe": "T85 Yakuriji – T88 Okuboji (Das grosse Finale!)", "Start-Tempel": "85", "Ziel-Tempel": "88", "Distanz (km)": "12,0", "Reine Gehzeit": "3h 45m", "Fahrtzeit ÖV/Taxi": "", "Tempelzeit": "1h 20m", "Pausen": "", "Gesamtzeit": "5h 05m", "Aufstieg (Hm)": "160", "Abstieg (Hm)": "160", "Transport-Mix": "Fuss, Seilbahn, Bus, Taxi", "Hub": "Takamatsu", "Hotel": "wie Tag 26", "Buchungsstatus": "offen", "Notizen": "Finisher-Tag! Yakuri Cable Car zu T85; ab T87 Bus/Taxi zu T88 (spart kettenversicherten Pass). Kechigan holen!", "Schlechtwetter-Alternative": "Bei Cable-Car-Ausfall kurzes Taxi ab Bahnhof Yakuri; abends Sanuki-Udon in Takamatsu feiern.", "Google Maps Link": "https://www.google.com/maps/dir/?api=1&origin=%E5%85%AB%E6%A0%97%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E9%AB%98%E6%9D%BE%E5%B8%82%E7%89%9F%E7%A4%BC%E7%94%BA%E7%89%9F%E7%A4%BC&destination=%E5%A4%A7%E7%AA%AA%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E3%81%95%E3%81%AC%E3%81%8D%E5%B8%82%E5%A4%9A%E5%92%8C%E5%85%BC%E5%89%B2&travelmode=walking&waypoints=%E5%BF%97%E5%BA%A6%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E3%81%95%E3%81%AC%E3%81%8D%E5%B8%82%E5%BF%97%E5%BA%A6%7C%E9%95%B7%E5%B0%BE%E5%AF%BA%20%E9%A6%99%E5%B7%9D%E7%9C%8C%E3%81%95%E3%81%AC%E3%81%8D%E5%B8%82%E9%95%B7%E5%B0%BE%E8%A5%BF"}
+    ];
+
+    const TRANSPORT_OPTIONS = ["Fuss", "JR-Zug", "Bus", "Taxi", "Seilbahn", "Fähre", "Mietwagen"];
+    const PREFECTURE_OPTIONS = ["Tokushima", "Kochi", "Ehime", "Kagawa"];
+    const STATUS_OPTIONS = ["offen", "erledigt", "ruhetag", "angepasst"];
+    const BOOKING_OPTIONS = ["offen", "angefragt", "gebucht", "stornierbar", "bezahlt"];
+    const TIME_SUM_FIELDS = ["Reine Gehzeit", "Fahrtzeit ÖV/Taxi", "Tempelzeit", "Pausen"];
+
+    const COLUMN_GROUPS = {
+      all: {
+        label: "Alle 22 Spalten (CSV 1:1)",
+        cols: [...CSV_COLUMNS]
+      },
+      basis: {
+        label: "Basis & Route",
+        cols: ["Tag", "Datum", "Präfektur", "Status", "Etappe", "Start-Tempel", "Ziel-Tempel", "Distanz (km)", "Google Maps Link"]
+      },
+      times: {
+        label: "Zeiten & Höhenmeter",
+        cols: ["Tag", "Datum", "Etappe", "Distanz (km)", "Reine Gehzeit", "Fahrtzeit ÖV/Taxi", "Tempelzeit", "Pausen", "Gesamtzeit", "Aufstieg (Hm)", "Abstieg (Hm)"]
+      },
+      logistics: {
+        label: "Transport & Hotels",
+        cols: ["Tag", "Datum", "Präfektur", "Etappe", "Transport-Mix", "Hub", "Hotel", "Buchungsstatus"]
+      },
+      notes: {
+        label: "Notizen & Schlechtwetter",
+        cols: ["Tag", "Datum", "Etappe", "Status", "Notizen", "Schlechtwetter-Alternative", "Google Maps Link"]
+      }
+    };
+
+    const PREFECTURE_STYLES = {
+      Tokushima: {
+        chipActive: "bg-indigo-600 text-white border-indigo-600",
+        chipIdle: "bg-indigo-50/70 text-indigo-800 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60",
+        badge: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-300",
+        select: "bg-indigo-50 text-indigo-900 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-800/60",
+        border: "border-l-indigo-500"
+      },
+      Kochi: {
+        chipActive: "bg-emerald-600 text-white border-emerald-600",
+        chipIdle: "bg-emerald-50/70 text-emerald-800 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60",
+        badge: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
+        select: "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800/60",
+        border: "border-l-emerald-500"
+      },
+      Ehime: {
+        chipActive: "bg-amber-600 text-white border-amber-600",
+        chipIdle: "bg-amber-50/70 text-amber-800 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60",
+        badge: "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
+        select: "bg-amber-50 text-amber-900 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800/60",
+        border: "border-l-amber-500"
+      },
+      Kagawa: {
+        chipActive: "bg-rose-600 text-white border-rose-600",
+        chipIdle: "bg-rose-50/70 text-rose-800 border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60",
+        badge: "bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300",
+        select: "bg-rose-50 text-rose-900 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800/60",
+        border: "border-l-rose-500"
+      }
+    };
+
+    const STATUS_SELECT_STYLES = {
+      offen: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-carbon-700 dark:text-stone-200 dark:border-carbon-600",
+      erledigt: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60",
+      ruhetag: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/60",
+      angepasst: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60"
+    };
+
+    const BOOKING_SELECT_STYLES = {
+      offen: "bg-stone-100 text-stone-700 border-stone-200 dark:bg-carbon-700 dark:text-stone-200 dark:border-carbon-600",
+      angefragt: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60",
+      gebucht: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60",
+      stornierbar: "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/60",
+      bezahlt: "bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800/60"
+    };
+
+    // =========================================================================
+    // 3. ZUSTANDSVERWALTUNG (STATE) & LOCALSTORAGE-FALLBACK
+    // =========================================================================
+    function getInitialDarkMode() {
+      try {
+        const saved = localStorage.getItem(LS_KEY_THEME);
+        if (saved === "light") return false;
+        if (saved === "dark") return true;
+      } catch (_) {}
+      return true; // Standard: Carbon Studio Dark Mode
+    }
+
+    function getInitialAutoTime() {
+      try {
+        return localStorage.getItem(LS_KEY_AUTOTIME) === "true";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function loadLocalStagesFallback() {
+      try {
+        const raw = localStorage.getItem(LS_KEY_STAGES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return sortStages(parsed.map((item, idx) => ({
+              id: item.id || `tag_${String(idx + 1).padStart(2, "0")}`,
+              ...cloneStageData(item)
+            })));
+          }
+        }
+      } catch (_) {}
+      return INITIAL_STAGES.map((s, idx) => ({
+        id: `tag_${String(idx + 1).padStart(2, "0")}`,
+        ...cloneStageData(s)
+      }));
+    }
+
+    function saveLocalStagesBackup(stagesList) {
+      try {
+        localStorage.setItem(LS_KEY_STAGES, JSON.stringify(stagesList));
+      } catch (_) {}
+    }
+
+    const state = {
+      stages: [],
+      selectedId: null,
+      viewMode: window.innerWidth < 768 ? "cards" : "table", // Automatisch Karten auf Smartphone, Tabelle auf Desktop
+      activeColumnGroup: "all",
+      visibleColumns: new Set(CSV_COLUMNS),
+      autoCalcTotalTime: getInitialAutoTime(),
+      filters: {
+        search: "",
+        prefecture: "Alle",
+        status: "alle",
+        booking: "alle",
+        hub: "alle"
+      },
+      darkMode: getInitialDarkMode(),
+      undoStack: [], // Bis zu 20 Schritte
+      syncStatus: "connecting",
+      syncErrorMessage: "",
+      cloudReady: false,
+      lastSavedAt: null,
+      isSeeded: false,
+      user: null,
+      lastRenderedSignature: ""
+    };
+
+    let firebaseApp = null;
+    let db = null;
+    let auth = null;
+    let unsubscribeStages = null;
+    let unsubscribeSettings = null;
+    let debounceTimers = {};
+    let modalResolve = null;
+
+    // =========================================================================
+    // 4. HILFSFUNKTIONEN (ZEITBERECHNUNG, PARSING, FORMATIERUNG, UI)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function parseNumber(val) {
+      if (val === null || val === undefined) return 0;
+      const cleaned = String(val).replace(/'/g, "").replace(",", ".").replace(/[^\d.-]/g, "");
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatDistance(num) {
+      return num.toFixed(1).replace(".", ",");
+    }
+
+    function formatIntCH(num) {
+      return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+    }
+
+    function formatTimeNow() {
+      return new Date().toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    // Parst Formate wie "3h 45m", "40 Min.", "1h", "20m", "1,5h", "3:45" in Minuten
+    function parseDurationToMinutes(str) {
+      if (!str) return 0;
+      const s = String(str).trim().toLowerCase();
+      if (!s || s === "-" || s === "–") return 0;
+
+      let total = 0;
+      let matched = false;
+
+      const hourMatch = s.match(/(\d+(?:[.,]\d+)?)\s*(?:h|std\.?|stunde|stunden)/);
+      if (hourMatch) {
+        total += Math.round(parseFloat(hourMatch[1].replace(",", ".")) * 60);
+        matched = true;
+      }
+
+      const minMatch = s.match(/(\d+)\s*(?:m|min\.?|minute|minuten)\b/);
+      if (minMatch) {
+        total += parseInt(minMatch[1], 10);
+        matched = true;
+      }
+
+      if (!matched) {
+        const colonMatch = s.match(/^(\d+):(\d{1,2})$/);
+        if (colonMatch) {
+          total += parseInt(colonMatch[1], 10) * 60 + parseInt(colonMatch[2], 10);
+        } else if (/^\d+$/.test(s)) {
+          total += parseInt(s, 10);
+        }
+      }
+      return total;
+    }
+
+    function formatMinutesToDuration(mins) {
+      if (!mins || mins <= 0) return "–";
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h > 0 && m > 0) return `${h}h ${m}m`;
+      if (h > 0) return `${h}h`;
+      return `${m}m`;
+    }
+
+    function computeTotalTimeForStage(stage) {
+      const totalMins = TIME_SUM_FIELDS.reduce((acc, f) => acc + parseDurationToMinutes(stage[f]), 0);
+      return formatMinutesToDuration(totalMins);
+    }
+
+    function cloneStageData(stage) {
+      const copy = {};
+      CSV_COLUMNS.forEach(col => { copy[col] = String(stage[col] ?? ""); });
+      return copy;
+    }
+
+    function sortStages(list) {
+      return [...list].sort((a, b) => {
+        const na = parseNumber(a.Tag);
+        const nb = parseNumber(b.Tag);
+        if (na !== nb) return na - nb;
+        return String(a.Tag).localeCompare(String(b.Tag));
+      });
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = {
+        info: "bg-stone-900 text-white dark:bg-stone-100 dark:text-carbon-950",
+        success: "bg-emerald-600 text-white",
+        warning: "bg-amber-600 text-white",
+        error: "bg-rose-600 text-white"
+      };
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-sm font-medium shadow-lg transition-all duration-200 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove("opacity-0", "translate-y-2"));
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
+    }
+
+    function showConfirmModal({ icon = "⚠️", title, message, confirmText = "Bestätigen", danger = false }) {
+      return new Promise(resolve => {
+        modalResolve = resolve;
+        const overlay = document.getElementById("modal-overlay");
+        document.getElementById("modal-icon").textContent = icon;
+        document.getElementById("modal-title").textContent = title;
+        document.getElementById("modal-message").textContent = message;
+        const confirmBtn = document.getElementById("modal-btn-confirm");
+        confirmBtn.textContent = confirmText;
+        confirmBtn.className = danger
+          ? "min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition"
+          : "min-h-[42px] px-4 py-2 rounded-xl text-sm font-semibold bg-stone-900 dark:bg-stone-100 text-white dark:text-carbon-950 hover:opacity-90 transition";
+        overlay.classList.remove("hidden");
+        overlay.classList.add("flex");
+      });
+    }
+
+    function closeModal(result) {
+      const overlay = document.getElementById("modal-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+      if (modalResolve) {
+        const res = modalResolve;
+        modalResolve = null;
+        res(result);
+      }
+    }
+
+    // =========================================================================
+    // 5. SYNC-STATUS-BADGE & THEME
+    // =========================================================================
+    function updateSyncUI(status, errorDetail = "") {
+      state.syncStatus = status;
+      if (errorDetail) state.syncErrorMessage = errorDetail;
+
+      const badge = document.getElementById("sync-status-badge");
+      const ping = document.getElementById("sync-status-ping");
+      const core = document.getElementById("sync-status-core");
+      const text = document.getElementById("sync-status-text");
+
+      if (!navigator.onLine && status !== "error") {
+        status = "offline";
+      }
+
+      if (status === "saved") {
+        state.lastSavedAt = state.lastSavedAt || formatTimeNow();
+        badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 transition-colors cursor-default";
+        ping.classList.remove("hidden");
+        ping.className = "animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75";
+        core.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500";
+        text.textContent = `Live synchronisiert (${state.lastSavedAt})`;
+      } else if (status === "saving") {
+        badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 transition-colors cursor-default";
+        ping.classList.add("hidden");
+        core.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        text.textContent = "Speichert…";
+      } else if (status === "offline") {
+        badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/50 transition-colors cursor-default";
+        ping.classList.add("hidden");
+        core.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500";
+        text.textContent = "Offline – lokal gepuffert";
+      } else if (status === "error") {
+        badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-700 hover:bg-rose-200 dark:hover:bg-rose-900/70 transition-colors cursor-pointer";
+        ping.classList.add("hidden");
+        core.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500";
+        text.textContent = "Sync-Hinweis (Lokal aktiv) ⓘ";
+      } else {
+        badge.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 transition-colors cursor-default";
+        ping.classList.add("hidden");
+        core.className = "relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500";
+        text.textContent = "Verbinde…";
+      }
+    }
+
+    function openSyncErrorModal() {
+      document.getElementById("sync-error-detail-text").textContent =
+        state.syncErrorMessage || "Keine Verbindung zu Firebase Firestore möglich. Die App speichert Änderungen lokal im Browser.";
+      const overlay = document.getElementById("sync-error-modal-overlay");
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+    }
+
+    function closeSyncErrorModal() {
+      const overlay = document.getElementById("sync-error-modal-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    }
+
+    function applyTheme(isDark) {
+      state.darkMode = isDark;
+      document.documentElement.classList.toggle("dark", isDark);
+      document.getElementById("theme-icon").textContent = isDark ? "☀️" : "🌙";
+      const metaTheme = document.getElementById("meta-theme-color");
+      if (metaTheme) metaTheme.setAttribute("content", isDark ? "#0D0F12" : "#FAF9F6");
+      try {
+        localStorage.setItem(LS_KEY_THEME, isDark ? "dark" : "light");
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 6. FIREBASE INITIALISIERUNG, AUTH, OFFLINE-CACHE & ECHTZEIT-SYNC
+    // =========================================================================
+    function getStagesCollectionRef() {
+      return collection(db, FIRESTORE_COLLECTION);
+    }
+
+    function getStageDocRef(id) {
+      return doc(db, FIRESTORE_COLLECTION, id);
+    }
+
+    function getSettingsDocRef() {
+      return doc(db, "meta", "settings");
+    }
+
+    function activateLocalFallback(germanReason) {
+      state.cloudReady = false;
+      if (state.stages.length === 0) {
+        state.stages = loadLocalStagesFallback();
+      }
+      updateSyncUI("error", germanReason);
+      renderAll(true);
+    }
+
+    function translateFirebaseError(err) {
+      const code = err?.code || "";
+      const msg = err?.message || "";
+      if (code.includes("operation-not-allowed") || code.includes("admin-restricted-operation")) {
+        return "Die «Anonyme Anmeldung» ist in Firebase Authentication noch nicht aktiviert.";
+      }
+      if (code.includes("permission-denied")) {
+        return "Zugriff verweigert: Die Firestore-Sicherheitsregeln erlauben aktuell keinen Schreib-/Lesezugriff.";
+      }
+      if (code.includes("unavailable") || msg.includes("offline")) {
+        return "Firebase ist momentan nicht erreichbar (Offline oder blockiertes Netzwerk).";
+      }
+      return `Firebase-Fehler (${code || "Verbindung"}): ${msg || "Bitte Projekt-Einstellungen prüfen."}`;
+    }
+
+    async function initFirebase() {
+      updateSyncUI("connecting");
+
+      // Lokale Daten sofort als Sofort-Vorschau laden, falls Cloud noch verbindet
+      if (state.stages.length === 0) {
+        state.stages = loadLocalStagesFallback();
+        renderAll(true);
+      }
+
+      if (unsubscribeStages) { unsubscribeStages(); unsubscribeStages = null; }
+      if (unsubscribeSettings) { unsubscribeSettings(); unsubscribeSettings = null; }
+
+      try {
+        if (!firebaseApp) {
+          firebaseApp = initializeApp(firebaseConfig);
+          auth = getAuth(firebaseApp);
+          try {
+            db = initializeFirestore(firebaseApp, {
+              localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+          } catch (_) {
+            db = getFirestore(firebaseApp);
+          }
+        }
+
+        // Anonyme Anmeldung
+        const cred = await signInAnonymously(auth);
+        state.user = cred.user;
+
+        if (!state.user) {
+          activateLocalFallback("Anonyme Anmeldung konnte nicht abgeschlossen werden.");
+          return;
+        }
+
+        state.cloudReady = true;
+
+        // Geteilte App-Einstellungen (meta/settings) live synchronisieren
+        unsubscribeSettings = onSnapshot(
+          getSettingsDocRef(),
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (typeof data.autoCalcTotalTime === "boolean") {
+                state.autoCalcTotalTime = data.autoCalcTotalTime;
+                document.getElementById("toggle-auto-total-time").checked = data.autoCalcTotalTime;
+                try { localStorage.setItem(LS_KEY_AUTOTIME, String(data.autoCalcTotalTime)); } catch (_) {}
+              }
+            }
+          },
+          () => {} // Nicht kritisch, falls meta/settings noch nicht existiert
+        );
+
+        // Live-Listener auf Top-Level-Collection shikoku2027_etappen
+        unsubscribeStages = onSnapshot(
+          getStagesCollectionRef(),
+          { includeMetadataChanges: true },
+          async (snapshot) => {
+            if (snapshot.empty && !state.isSeeded && (!snapshot.metadata.fromCache || !navigator.onLine)) {
+              state.isSeeded = true;
+              await seedInitialStages();
+              return;
+            }
+
+            if (!snapshot.empty) {
+              state.isSeeded = true;
+              const loaded = [];
+              snapshot.forEach(docSnap => {
+                loaded.push({ id: docSnap.id, ...cloneStageData(docSnap.data()) });
+              });
+              state.stages = sortStages(loaded);
+              saveLocalStagesBackup(state.stages);
+
+              if (!navigator.onLine) {
+                updateSyncUI("offline");
+              } else if (snapshot.metadata.hasPendingWrites) {
+                updateSyncUI("saving");
+              } else {
+                state.lastSavedAt = formatTimeNow();
+                updateSyncUI("saved");
+              }
+
+              renderAll(false);
+              if (state.selectedId) {
+                syncDrawerFromState();
+              }
+            }
+          },
+          (error) => {
+            console.error("Firestore Snapshot-Fehler:", error);
+            activateLocalFallback(translateFirebaseError(error));
+          }
+        );
+      } catch (err) {
+        console.error("Firebase Init-Fehler:", err);
+        activateLocalFallback(translateFirebaseError(err));
+      }
+    }
+
+    async function seedInitialStages() {
+      if (!db || !state.cloudReady) return;
+      updateSyncUI("saving");
+      try {
+        const batch = writeBatch(db);
+        INITIAL_STAGES.forEach((stage, index) => {
+          const docId = `tag_${String(index + 1).padStart(2, "0")}`;
+          batch.set(getStageDocRef(docId), cloneStageData(stage));
+        });
+        batch.set(getSettingsDocRef(), { autoCalcTotalTime: state.autoCalcTotalTime }, { merge: true });
+        await batch.commit();
+        state.lastSavedAt = formatTimeNow();
+        updateSyncUI("saved");
+        showToast("Alle 28 Original-Etappen in Firebase initialisiert.", "success");
+      } catch (err) {
+        console.error("Seeding-Fehler:", err);
+        activateLocalFallback(translateFirebaseError(err));
+      }
+    }
+
+    // =========================================================================
+    // 7. SPEICHERN, UNDO-STACK (BIS 20 SCHRITTE) & CRUD
+    // =========================================================================
+    function pushUndo(label, ops) {
+      state.undoStack.push({ label, ops });
+      if (state.undoStack.length > 20) {
+        state.undoStack.shift();
+      }
+      renderUndoButton();
+    }
+
+    function renderUndoButton() {
+      const btn = document.getElementById("btn-undo");
+      const count = document.getElementById("undo-count");
+      const n = state.undoStack.length;
+      btn.disabled = n === 0;
+      if (n > 0) {
+        count.textContent = n;
+        count.classList.remove("hidden");
+      } else {
+        count.classList.add("hidden");
+      }
+    }
+
+    async function performUndo() {
+      if (state.undoStack.length === 0) return;
+      flushPendingDebounces();
+      const entry = state.undoStack.pop();
+      renderUndoButton();
+      if (state.cloudReady) updateSyncUI("saving");
+
+      try {
+        if (db && state.cloudReady) {
+          const batch = writeBatch(db);
+          entry.ops.forEach(op => {
+            if (op.type === "set") {
+              batch.set(getStageDocRef(op.id), cloneStageData(op.data));
+            } else if (op.type === "delete") {
+              batch.delete(getStageDocRef(op.id));
+            }
+          });
+          await batch.commit();
+          state.lastSavedAt = formatTimeNow();
+          updateSyncUI(navigator.onLine ? "saved" : "offline");
+        } else {
+          entry.ops.forEach(op => {
+            if (op.type === "set") {
+              const idx = state.stages.findIndex(s => s.id === op.id);
+              if (idx >= 0) state.stages[idx] = { id: op.id, ...cloneStageData(op.data) };
+              else state.stages.push({ id: op.id, ...cloneStageData(op.data) });
+            } else if (op.type === "delete") {
+              state.stages = state.stages.filter(s => s.id !== op.id);
+            }
+          });
+          state.stages = sortStages(state.stages);
+          saveLocalStagesBackup(state.stages);
+          renderAll(true);
+        }
+        showToast(`Rückgängig: ${entry.label}`, "info");
+      } catch (err) {
+        console.error("Undo-Fehler:", err);
+        activateLocalFallback(translateFirebaseError(err));
+      }
+    }
+
+    async function saveStagePatch(id, patch, label = "Änderung", recordUndo = true) {
+      const current = state.stages.find(s => s.id === id);
+      if (!current) return;
+
+      const prevSnapshot = cloneStageData(current);
+      const updated = { ...prevSnapshot, ...patch };
+
+      // Optional: Gesamtzeit automatisch neu berechnen
+      if (state.autoCalcTotalTime && TIME_SUM_FIELDS.some(f => Object.prototype.hasOwnProperty.call(patch, f))) {
+        updated["Gesamtzeit"] = computeTotalTimeForStage(updated);
+      }
+
+      if (JSON.stringify(prevSnapshot) === JSON.stringify(updated)) return;
+
+      if (recordUndo) {
+        pushUndo(label, [{ type: "set", id, data: prevSnapshot }]);
+      }
+
+      // Optimistisches lokales Update + localStorage Backup
+      Object.assign(current, updated);
+      const needsResort = Object.prototype.hasOwnProperty.call(patch, "Tag");
+      if (needsResort) {
+        state.stages = sortStages(state.stages);
+      }
+      saveLocalStagesBackup(state.stages);
+
+      renderKPIs();
+      renderHubFilterOptions();
+      renderPrefectureChips();
+      renderStagesList(needsResort);
+      if (state.selectedId === id) {
+        syncDrawerFromState();
+      }
+
+      if (db && state.cloudReady) {
+        updateSyncUI("saving");
+        try {
+          await setDoc(getStageDocRef(id), updated);
+          state.lastSavedAt = formatTimeNow();
+          updateSyncUI(navigator.onLine ? "saved" : "offline");
+          flashDrawerSavedHint();
+        } catch (err) {
+          console.error("Speicherfehler:", err);
+          activateLocalFallback(translateFirebaseError(err));
+        }
+      } else {
+        flashDrawerSavedHint();
+      }
+    }
+
+    function scheduleStageFieldSave(id, field, value, immediate = false) {
+      if (!id) return;
+      const key = `${id}::${field}`;
+      if (debounceTimers[key]) {
+        clearTimeout(debounceTimers[key].timer);
+      }
+
+      const execute = () => {
+        delete debounceTimers[key];
+        const stage = state.stages.find(s => s.id === id);
+        const dayLabel = stage ? `Tag ${stage.Tag}` : "Etappe";
+        saveStagePatch(id, { [field]: value }, `${dayLabel} · ${field}`, true);
+      };
+
+      if (immediate) {
+        execute();
+      } else {
+        if (state.cloudReady) updateSyncUI("saving");
+        debounceTimers[key] = {
+          execute,
+          timer: setTimeout(execute, 500)
+        };
+      }
+    }
+
+    function flushPendingDebounces() {
+      Object.values(debounceTimers).forEach(item => {
+        clearTimeout(item.timer);
+        item.execute();
+      });
+      debounceTimers = {};
+    }
+
+    async function addNewStage() {
+      const maxTag = state.stages.reduce((max, s) => Math.max(max, parseNumber(s.Tag)), 0);
+      const nextNum = Math.floor(maxTag) + 1;
+      const nextTag = String(nextNum);
+      let newId = `tag_${String(nextNum).padStart(2, "0")}`;
+      if (state.stages.some(s => s.id === newId)) {
+        newId = `tag_${Date.now()}`;
+      }
+
+      const newStage = {};
+      CSV_COLUMNS.forEach(col => { newStage[col] = ""; });
+      newStage["Tag"] = nextTag;
+      newStage["Präfektur"] = "Kagawa";
+      newStage["Status"] = "offen";
+      newStage["Etappe"] = `Neue Etappe (Tag ${nextTag})`;
+      newStage["Distanz (km)"] = "0,0";
+      newStage["Aufstieg (Hm)"] = "0";
+      newStage["Abstieg (Hm)"] = "0";
+      newStage["Buchungsstatus"] = "offen";
+
+      pushUndo(`Tag ${nextTag} hinzugefügt`, [{ type: "delete", id: newId }]);
+
+      state.stages.push({ id: newId, ...newStage });
+      state.stages = sortStages(state.stages);
+      saveLocalStagesBackup(state.stages);
+      renderAll(true);
+
+      if (db && state.cloudReady) {
+        updateSyncUI("saving");
+        try {
+          await setDoc(getStageDocRef(newId), newStage);
+          state.lastSavedAt = formatTimeNow();
+          updateSyncUI(navigator.onLine ? "saved" : "offline");
+        } catch (err) {
+          console.error("Fehler beim Hinzufügen:", err);
+          activateLocalFallback(translateFirebaseError(err));
+        }
+      }
+
+      showToast(`Tag ${nextTag} hinzugefügt`, "success");
+      openDrawer(newId);
+    }
+
+    async function deleteStage(id) {
+      const target = state.stages.find(s => s.id === id);
+      if (!target) return;
+
+      const confirmed = await showConfirmModal({
+        icon: "🗑️",
+        title: `Tag ${target.Tag} löschen?`,
+        message: `Möchtest du «${target.Etappe || "Unbenannte Etappe"}» wirklich entfernen? Über «Rückgängig» lässt sich der Tag wiederherstellen.`,
+        confirmText: "Tag löschen",
+        danger: true
+      });
+      if (!confirmed) return;
+
+      pushUndo(`Tag ${target.Tag} gelöscht`, [{ type: "set", id, data: cloneStageData(target) }]);
+      closeDrawer();
+
+      state.stages = state.stages.filter(s => s.id !== id);
+      saveLocalStagesBackup(state.stages);
+      renderAll(true);
+
+      if (db && state.cloudReady) {
+        updateSyncUI("saving");
+        try {
+          await deleteDoc(getStageDocRef(id));
+          state.lastSavedAt = formatTimeNow();
+          updateSyncUI(navigator.onLine ? "saved" : "offline");
+        } catch (err) {
+          console.error("Löschfehler:", err);
+          activateLocalFallback(translateFirebaseError(err));
+        }
+      }
+      showToast(`Tag ${target.Tag} gelöscht`, "info");
+    }
+
+    async function replaceAllStages(newList, undoLabel) {
+      const undoOps = [];
+      state.stages.forEach(s => undoOps.push({ type: "set", id: s.id, data: cloneStageData(s) }));
+      const newIds = newList.map((_, i) => `tag_${String(i + 1).padStart(2, "0")}`);
+      newIds.forEach(id => {
+        if (!state.stages.some(s => s.id === id)) {
+          undoOps.push({ type: "delete", id });
+        }
+      });
+      pushUndo(undoLabel, undoOps);
+
+      const nextStages = sortStages(newList.map((item, i) => ({ id: newIds[i], ...cloneStageData(item) })));
+      state.stages = nextStages;
+      saveLocalStagesBackup(state.stages);
+      renderAll(true);
+
+      if (db && state.cloudReady) {
+        updateSyncUI("saving");
+        try {
+          const batch = writeBatch(db);
+          undoOps.forEach(op => {
+            if (op.type === "set" && !newIds.includes(op.id)) {
+              batch.delete(getStageDocRef(op.id));
+            }
+          });
+          newList.forEach((item, i) => {
+            batch.set(getStageDocRef(newIds[i]), cloneStageData(item));
+          });
+          await batch.commit();
+          state.lastSavedAt = formatTimeNow();
+          updateSyncUI(navigator.onLine ? "saved" : "offline");
+        } catch (err) {
+          console.error("Batch-Update-Fehler:", err);
+          activateLocalFallback(translateFirebaseError(err));
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. KPI-BERECHNUNG, FILTER-CHIPS & SPALTENSTEUERUNG
+    // =========================================================================
+    function renderKPIs() {
+      const total = state.stages.length;
+      const doneDays = state.stages.filter(s => s.Status === "erledigt").length;
+      const restDays = state.stages.filter(s => s.Status === "ruhetag").length;
+      const adjustedDays = state.stages.filter(s => s.Status === "angepasst").length;
+
+      const bookedDays = state.stages.filter(s => ["gebucht", "stornierbar", "bezahlt"].includes(s.Buchungsstatus)).length;
+      const requestedDays = state.stages.filter(s => s.Buchungsstatus === "angefragt").length;
+      const openBookingDays = state.stages.filter(s => !s.Buchungsstatus || s.Buchungsstatus === "offen").length;
+
+      const completedTemples = new Set();
+      state.stages.forEach(s => {
+        if (s.Status === "erledigt") {
+          const start = parseInt(s["Start-Tempel"], 10);
+          const end = parseInt(s["Ziel-Tempel"], 10);
+          if (!isNaN(start) && !isNaN(end) && start >= 1 && end >= start) {
+            for (let t = start; t <= Math.min(end, 88); t++) completedTemples.add(t);
+          } else if (!isNaN(start) && start >= 1 && start <= 88) {
+            completedTemples.add(start);
+          }
+        }
+      });
+
+      const totalDistance = state.stages.reduce((sum, s) => sum + parseNumber(s["Distanz (km)"]), 0);
+      const totalAscent = state.stages.reduce((sum, s) => sum + parseNumber(s["Aufstieg (Hm)"]), 0);
+      const totalDescent = state.stages.reduce((sum, s) => sum + parseNumber(s["Abstieg (Hm)"]), 0);
+      const pct = total > 0 ? Math.round((doneDays / total) * 100) : 0;
+
+      document.getElementById("kpi-done-days").textContent = doneDays;
+      document.getElementById("kpi-total-days").textContent = `/ ${total} Tage erledigt`;
+      document.getElementById("kpi-temples").textContent = `${completedTemples.size} / 88 Tempel`;
+      document.getElementById("kpi-progress-bar").style.width = `${pct}%`;
+
+      document.getElementById("kpi-distance").textContent = formatDistance(totalDistance);
+      document.getElementById("kpi-ascent").textContent = `↗ ${formatIntCH(totalAscent)} Hm`;
+      document.getElementById("kpi-descent").textContent = `↘ ${formatIntCH(totalDescent)} Hm`;
+
+      document.getElementById("kpi-booked-days").textContent = bookedDays;
+      document.getElementById("kpi-booked-total").textContent = `/ ${total} Tage`;
+      document.getElementById("kpi-booked-sub").textContent = `${requestedDays} angefragt · ${openBookingDays} offen`;
+
+      document.getElementById("kpi-rest-days").textContent = restDays;
+      document.getElementById("kpi-walk-days").textContent = `${Math.max(0, total - restDays)} Pilgertage · ${adjustedDays} angepasst`;
+    }
+
+    function renderHubFilterOptions() {
+      const select = document.getElementById("filter-hub");
+      const currentVal = state.filters.hub;
+      const hubs = [...new Set(state.stages.map(s => (s.Hub || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "de-CH"));
+      select.innerHTML = `<option value="alle">Hub: Alle (${hubs.length})</option>` +
+        hubs.map(h => `<option value="${escapeHtml(h)}" ${h === currentVal ? "selected" : ""}>${escapeHtml(h)}</option>`).join("");
+      if (currentVal !== "alle" && !hubs.includes(currentVal)) {
+        state.filters.hub = "alle";
+      }
+    }
+
+    function renderPrefectureChips() {
+      const container = document.getElementById("prefecture-chips");
+      const prefs = ["Alle", ...PREFECTURE_OPTIONS];
+      container.innerHTML = prefs.map(pref => {
+        const isActive = state.filters.prefecture === pref;
+        let cls = "";
+        if (pref === "Alle") {
+          cls = isActive
+            ? "bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-carbon-950 dark:border-stone-100"
+            : "bg-washi-100 text-stone-700 border-stone-200 hover:bg-stone-200 dark:bg-carbon-900 dark:text-stone-300 dark:border-carbon-700";
+        } else {
+          const st = PREFECTURE_STYLES[pref];
+          cls = isActive ? st.chipActive : st.chipIdle;
+        }
+        const count = pref === "Alle"
+          ? state.stages.length
+          : state.stages.filter(s => s.Präfektur === pref).length;
+        return `
+          <button type="button" data-pref="${pref}"
+            class="min-h-[34px] px-3 py-1 rounded-full text-xs font-medium border transition flex items-center gap-1.5 ${cls}">
+            <span>${pref}</span>
+            <span class="opacity-70 text-[11px]">${count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderColumnControls() {
+      const bar = document.getElementById("column-controls-bar");
+      bar.classList.toggle("hidden", state.viewMode !== "table");
+
+      const groupContainer = document.getElementById("column-group-buttons");
+      groupContainer.innerHTML = Object.entries(COLUMN_GROUPS).map(([key, grp]) => {
+        const active = state.activeColumnGroup === key;
+        const cls = active
+          ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+          : "bg-washi-50 text-stone-700 border-stone-200 hover:bg-stone-100 dark:bg-carbon-900 dark:text-stone-300 dark:border-carbon-700 dark:hover:bg-carbon-700";
+        return `
+          <button type="button" data-col-group="${key}"
+            class="min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-medium border transition ${cls}">
+            ${grp.label}
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("column-picker-label").textContent = `Spalten (${state.visibleColumns.size}/22)`;
+
+      const listContainer = document.getElementById("column-picker-list");
+      listContainer.innerHTML = CSV_COLUMNS.map((col, idx) => {
+        const checked = state.visibleColumns.has(col);
+        return `
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-carbon-700 cursor-pointer text-xs">
+            <input type="checkbox" data-toggle-col="${escapeHtml(col)}" ${checked ? "checked" : ""} class="rounded text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-stone-400 w-4 text-right font-mono text-[10px]">${idx + 1}</span>
+            <span class="truncate">${escapeHtml(col)}</span>
+          </label>
+        `;
+      }).join("");
+    }
+
+    function renderViewToggle() {
+      const btnTable = document.getElementById("btn-view-table");
+      const btnCards = document.getElementById("btn-view-cards");
+      const activeCls = "bg-white dark:bg-carbon-700 text-stone-900 dark:text-white shadow-sm";
+      const idleCls = "text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200";
+      btnTable.className = `min-h-[34px] px-2.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${state.viewMode === "table" ? activeCls : idleCls}`;
+      btnCards.className = `min-h-[34px] px-2.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5 ${state.viewMode === "cards" ? activeCls : idleCls}`;
+      renderColumnControls();
+    }
+
+    function getFilteredStages() {
+      const q = state.filters.search.trim().toLowerCase();
+      return state.stages.filter(s => {
+        if (state.filters.prefecture !== "Alle" && s.Präfektur !== state.filters.prefecture) return false;
+        if (state.filters.status !== "alle" && s.Status !== state.filters.status) return false;
+        if (state.filters.booking !== "alle" && s.Buchungsstatus !== state.filters.booking) return false;
+        if (state.filters.hub !== "alle" && (s.Hub || "").trim() !== state.filters.hub) return false;
+        if (q) {
+          const allValues = CSV_COLUMNS.map(c => s[c] || "").join(" ").toLowerCase();
+          const extra = `tag ${s.Tag} t${s["Start-Tempel"]} t${s["Ziel-Tempel"]}`.toLowerCase();
+          if (!allValues.includes(q) && !extra.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // 9. RENDERING: CSV 1:1 INLINE-EDITIERBARE LIVE-TABELLE & KARTENANSICHT
+    // =========================================================================
+    function renderStagesList(forceRebuild = false) {
+      const container = document.getElementById("stages-container");
+      const filtered = getFilteredStages();
+      document.getElementById("filter-result-count").textContent =
+        `${filtered.length} von ${state.stages.length} Tagen`;
+
+      if (filtered.length === 0) {
+        state.lastRenderedSignature = "EMPTY";
+        container.innerHTML = `
+          <div class="bg-white dark:bg-carbon-800 rounded-2xl p-10 border border-stone-200/80 dark:border-carbon-700/80 text-center space-y-2">
+            <div class="text-2xl">🧭</div>
+            <p class="text-sm font-medium">Keine Etappen für diese Filter gefunden.</p>
+            <p class="text-xs text-stone-500 dark:text-stone-400">Passe Suche oder Filter an, um alle 28 Tage zu sehen.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const visibleCols = CSV_COLUMNS.filter(c => state.visibleColumns.has(c));
+      const signature = `${state.viewMode}::${visibleCols.join("|")}::${filtered.map(s => s.id).join(",")}`;
+
+      // Fokus-Erhalt beim aktiven Tippen
+      const activeEl = document.activeElement;
+      const isEditingInline = activeEl && container.contains(activeEl) && activeEl.hasAttribute("data-inline-field");
+      if (!forceRebuild && signature === state.lastRenderedSignature && isEditingInline) {
+        patchVisibleInputsFromState(filtered);
+        return;
+      }
+
+      state.lastRenderedSignature = signature;
+
+      if (state.viewMode === "table") {
+        renderCSVTableView(container, filtered, visibleCols);
+      } else {
+        renderCardsView(container, filtered);
+      }
+    }
+
+    function patchVisibleInputsFromState(filtered) {
+      const activeEl = document.activeElement;
+      const container = document.getElementById("stages-container");
+      filtered.forEach(stage => {
+        const fields = container.querySelectorAll(`[data-inline-id="${stage.id}"]`);
+        fields.forEach(el => {
+          if (el === activeEl) return;
+          const col = el.dataset.inlineField;
+          if (col && el.value !== (stage[col] ?? "")) {
+            el.value = stage[col] ?? "";
+          }
+        });
+      });
+    }
+
+    function buildSelectHTML(id, col, options, currentValue, styleMap) {
+      const styleCls = (styleMap && styleMap[currentValue]) || "bg-washi-50 text-stone-800 border-stone-200 dark:bg-carbon-900 dark:text-stone-200 dark:border-carbon-700";
+      const opts = options.map(opt => `<option value="${escapeHtml(opt)}" ${opt === currentValue ? "selected" : ""}>${escapeHtml(opt)}</option>`).join("");
+      return `
+        <select data-inline-id="${id}" data-inline-field="${escapeHtml(col)}" data-immediate="true"
+          class="w-full min-h-[34px] px-2 py-1 rounded-lg text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition cursor-pointer ${styleCls}">
+          ${opts}
+        </select>
+      `;
+    }
+
+    function renderCSVTableView(container, list, visibleCols) {
+      const hasTag = visibleCols.includes("Tag");
+      const datumLeftCls = hasTag ? "left-[80px]" : "left-0";
+
+      const theadCells = visibleCols.map(col => {
+        let stickyCls = "";
+        let widthCls = "min-w-[110px]";
+        if (col === "Tag") { stickyCls = "sticky left-0 z-30 bg-washi-100 dark:bg-carbon-900"; widthCls = "w-[80px] min-w-[80px]"; }
+        else if (col === "Datum") { stickyCls = `sticky ${datumLeftCls} z-30 bg-washi-100 dark:bg-carbon-900 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.12)]`; widthCls = "w-[132px] min-w-[132px]"; }
+        else if (col === "Präfektur") widthCls = "min-w-[118px]";
+        else if (col === "Status") widthCls = "min-w-[114px]";
+        else if (col === "Etappe") widthCls = "min-w-[250px]";
+        else if (col === "Start-Tempel" || col === "Ziel-Tempel") widthCls = "min-w-[86px]";
+        else if (col === "Distanz (km)" || col === "Aufstieg (Hm)" || col === "Abstieg (Hm)") widthCls = "min-w-[96px]";
+        else if (["Reine Gehzeit", "Fahrtzeit ÖV/Taxi", "Tempelzeit", "Pausen", "Gesamtzeit"].includes(col)) widthCls = "min-w-[110px]";
+        else if (col === "Transport-Mix") widthCls = "min-w-[235px]";
+        else if (col === "Hub") widthCls = "min-w-[165px]";
+        else if (col === "Hotel") widthCls = "min-w-[230px]";
+        else if (col === "Buchungsstatus") widthCls = "min-w-[122px]";
+        else if (col === "Notizen" || col === "Schlechtwetter-Alternative") widthCls = "min-w-[270px]";
+        else if (col === "Google Maps Link") widthCls = "min-w-[215px]";
+
+        const colIdx = CSV_COLUMNS.indexOf(col) + 1;
+        return `
+          <th scope="col" class="py-2.5 px-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-stone-600 dark:text-stone-300 border-b border-r border-stone-200/80 dark:border-carbon-700/80 whitespace-nowrap ${widthCls} ${stickyCls}">
+            <span class="text-[10px] opacity-45 mr-1 font-mono">${colIdx}</span>${escapeHtml(col)}
+          </th>
+        `;
+      }).join("");
+
+      const tbodyRows = list.map(s => {
+        const prefStyle = PREFECTURE_STYLES[s.Präfektur] || PREFECTURE_STYLES.Tokushima;
+        const rowBg = s.Status === "erledigt"
+          ? "bg-emerald-50/40 dark:bg-emerald-950/20"
+          : s.Status === "ruhetag"
+            ? "bg-sky-50/40 dark:bg-sky-950/20"
+            : s.Status === "angepasst"
+              ? "bg-amber-50/40 dark:bg-amber-950/20"
+              : "bg-white dark:bg-carbon-800";
+
+        const stickyBg = s.Status === "erledigt"
+          ? "bg-[#f3fbf7] dark:bg-[#14231e]"
+          : s.Status === "ruhetag"
+            ? "bg-[#f2f9fd] dark:bg-[#13202b]"
+            : s.Status === "angepasst"
+              ? "bg-[#fdf9ee] dark:bg-[#241f14]"
+              : "bg-white dark:bg-carbon-800";
+
+        const inputBase = "w-full min-h-[34px] px-2 py-1 rounded-lg bg-transparent hover:bg-stone-100/80 dark:hover:bg-carbon-700/60 focus:bg-white dark:focus:bg-carbon-900 border border-transparent hover:border-stone-200 dark:hover:border-carbon-600 focus:border-indigo-500 text-xs focus:outline-none transition";
+
+        const cells = visibleCols.map(col => {
+          const val = s[col] ?? "";
+
+          if (col === "Tag") {
+            return `
+              <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70 border-l-4 ${prefStyle.border} sticky left-0 z-10 ${stickyBg}">
+                <div class="flex flex-col items-center gap-1">
+                  <input type="text" data-inline-id="${s.id}" data-inline-field="Tag" value="${escapeHtml(val)}"
+                    class="w-12 text-center font-bold text-xs py-1 rounded-lg bg-washi-50 dark:bg-carbon-900 border border-stone-200/80 dark:border-carbon-700 focus:border-indigo-500 focus:outline-none" />
+                  <button type="button" data-open-id="${s.id}"
+                    class="w-full px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-stone-100 hover:bg-indigo-100 text-stone-600 hover:text-indigo-700 dark:bg-carbon-700 dark:hover:bg-indigo-950 dark:text-stone-300 dark:hover:text-indigo-300 transition"
+                    title="Alle 22 Felder im Detail-Drawer öffnen">
+                    Details
+                  </button>
+                </div>
+              </td>
+            `;
+          }
+
+          if (col === "Datum") {
+            return `
+              <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70 sticky ${datumLeftCls} z-10 ${stickyBg} shadow-[2px_0_5px_-2px_rgba(0,0,0,0.12)]">
+                <input type="text" data-inline-id="${s.id}" data-inline-field="Datum" value="${escapeHtml(val)}"
+                  class="${inputBase} font-medium whitespace-nowrap" />
+              </td>
+            `;
+          }
+
+          if (col === "Präfektur") {
+            const prefMap = {
+              Tokushima: PREFECTURE_STYLES.Tokushima.select,
+              Kochi: PREFECTURE_STYLES.Kochi.select,
+              Ehime: PREFECTURE_STYLES.Ehime.select,
+              Kagawa: PREFECTURE_STYLES.Kagawa.select
+            };
+            return `<td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70">${buildSelectHTML(s.id, col, PREFECTURE_OPTIONS, val, prefMap)}</td>`;
+          }
+
+          if (col === "Status") {
+            return `<td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70">${buildSelectHTML(s.id, col, STATUS_OPTIONS, val, STATUS_SELECT_STYLES)}</td>`;
+          }
+
+          if (col === "Buchungsstatus") {
+            return `<td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70">${buildSelectHTML(s.id, col, BOOKING_OPTIONS, val, BOOKING_SELECT_STYLES)}</td>`;
+          }
+
+          if (col === "Transport-Mix") {
+            const parts = val.split(",").map(p => p.trim()).filter(Boolean);
+            const chips = TRANSPORT_OPTIONS.map(opt => {
+              const active = parts.some(p => p.toLowerCase() === opt.toLowerCase());
+              const chipCls = active
+                ? "bg-stone-800 text-white dark:bg-stone-200 dark:text-carbon-950 border-stone-800 dark:border-stone-200"
+                : "bg-transparent text-stone-400 dark:text-stone-500 border-stone-200/80 dark:border-carbon-700 hover:text-stone-700 dark:hover:text-stone-300";
+              return `<button type="button" data-inline-transport-id="${s.id}" data-transport-opt="${opt}" class="px-1.5 py-0.5 rounded-md text-[10px] font-medium border transition ${chipCls}">${opt}</button>`;
+            }).join("");
+            return `
+              <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70 space-y-1">
+                <div class="flex flex-wrap gap-1">${chips}</div>
+                <input type="text" data-inline-id="${s.id}" data-inline-field="Transport-Mix" value="${escapeHtml(val)}"
+                  placeholder="Fuss, JR-Zug…" class="${inputBase} text-[11px] min-h-[28px]" />
+              </td>
+            `;
+          }
+
+          if (col === "Notizen" || col === "Schlechtwetter-Alternative") {
+            const rainTint = col === "Schlechtwetter-Alternative"
+              ? "bg-sky-50/40 dark:bg-sky-950/20"
+              : "";
+            return `
+              <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70 ${rainTint}">
+                <textarea rows="2" data-inline-id="${s.id}" data-inline-field="${escapeHtml(col)}"
+                  class="w-full px-2 py-1 rounded-lg bg-transparent hover:bg-stone-100/80 dark:hover:bg-carbon-700/60 focus:bg-white dark:focus:bg-carbon-900 border border-transparent hover:border-stone-200 dark:hover:border-carbon-600 focus:border-indigo-500 text-xs leading-snug resize-y focus:outline-none transition">${escapeHtml(val)}</textarea>
+              </td>
+            `;
+          }
+
+          if (col === "Google Maps Link") {
+            const hasUrl = val && val.trim().startsWith("http");
+            return `
+              <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70">
+                <div class="flex items-center gap-1.5">
+                  <a href="${hasUrl ? escapeHtml(val.trim()) : "#"}" target="_blank" rel="noopener noreferrer"
+                    class="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${hasUrl ? "bg-indigo-600 hover:bg-indigo-700 text-white" : "bg-stone-200 dark:bg-carbon-700 text-stone-400 pointer-events-none"}"
+                    title="In Google Maps öffnen">
+                    Maps ↗
+                  </a>
+                  <input type="url" data-inline-id="${s.id}" data-inline-field="Google Maps Link" value="${escapeHtml(val)}"
+                    placeholder="https://…" class="${inputBase} font-mono text-[11px]" />
+                </div>
+              </td>
+            `;
+          }
+
+          const alignCls = ["Start-Tempel", "Ziel-Tempel"].includes(col)
+            ? "text-center"
+            : ["Distanz (km)", "Aufstieg (Hm)", "Abstieg (Hm)"].includes(col)
+              ? "text-right font-mono"
+              : col === "Etappe"
+                ? `font-semibold ${s.Status === "erledigt" ? "line-through opacity-75" : ""}`
+                : col === "Gesamtzeit"
+                  ? "font-semibold"
+                  : "";
+
+          return `
+            <td class="p-1.5 align-top border-b border-r border-stone-200/70 dark:border-carbon-700/70">
+              <input type="text" data-inline-id="${s.id}" data-inline-field="${escapeHtml(col)}" value="${escapeHtml(val)}"
+                class="${inputBase} ${alignCls}" />
+            </td>
+          `;
+        }).join("");
+
+        return `<tr class="${rowBg} transition-colors">${cells}</tr>`;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="bg-white dark:bg-carbon-800 rounded-2xl border border-stone-200/80 dark:border-carbon-700/80 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto overflow-y-auto max-h-[70vh] relative">
+            <table class="w-full border-separate border-spacing-0">
+              <thead class="sticky top-0 z-20 bg-washi-100 dark:bg-carbon-900">
+                <tr>${theadCells}</tr>
+              </thead>
+              <tbody>${tbodyRows}</tbody>
+            </table>
+          </div>
+          <div class="px-4 py-2 bg-washi-50 dark:bg-carbon-900/70 border-t border-stone-200/80 dark:border-carbon-700/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400">
+            <span>Alle 22 Spalten direkt editierbar (Auto-Sync nach 500 ms). Tag &amp; Datum bleiben beim Scrollen fixiert.</span>
+            <span class="font-medium">${visibleCols.length} / 22 Spalten aktiv</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCardsView(container, list) {
+      const cards = list.map(s => {
+        const prefStyle = PREFECTURE_STYLES[s.Präfektur] || PREFECTURE_STYLES.Tokushima;
+        const cardBg = s.Status === "erledigt"
+          ? "bg-emerald-50/40 dark:bg-emerald-950/20"
+          : s.Status === "ruhetag"
+            ? "bg-sky-50/40 dark:bg-sky-950/20"
+            : s.Status === "angepasst"
+              ? "bg-amber-50/40 dark:bg-amber-950/20"
+              : "bg-white dark:bg-carbon-800";
+
+        const hasUrl = s["Google Maps Link"] && s["Google Maps Link"].trim().startsWith("http");
+
+        return `
+          <article class="${cardBg} rounded-2xl p-4 border border-stone-200/80 dark:border-carbon-700/80 border-l-4 ${prefStyle.border} shadow-sm flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <!-- Kopfzeile -->
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sm">Tag ${escapeHtml(s.Tag)}</span>
+                  <span class="text-xs text-stone-500 dark:text-stone-400">${escapeHtml(s.Datum)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${prefStyle.badge}">${escapeHtml(s.Präfektur)}</span>
+                </div>
+                <div class="w-28">
+                  ${buildSelectHTML(s.id, "Status", STATUS_OPTIONS, s.Status, STATUS_SELECT_STYLES)}
+                </div>
+              </div>
+
+              <!-- Etappe & Tempel -->
+              <div>
+                <h3 class="font-bold text-base leading-snug ${s.Status === "erledigt" ? "line-through opacity-75" : ""}">${escapeHtml(s.Etappe)}</h3>
+                <div class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+                  Tempel: ${escapeHtml(s["Start-Tempel"] || "–")} → ${escapeHtml(s["Ziel-Tempel"] || "–")} · Distanz: <strong>${escapeHtml(s["Distanz (km)"] || "0,0")} km</strong> · ↗ ${escapeHtml(s["Aufstieg (Hm)"] || "0")} / ↘ ${escapeHtml(s["Abstieg (Hm)"] || "0")} Hm
+                </div>
+              </div>
+
+              <!-- Alle 5 Zeitfelder -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] bg-washi-50 dark:bg-carbon-900/70 p-2.5 rounded-xl border border-stone-200/60 dark:border-carbon-700/60">
+                <div><span class="text-stone-400">Gehzeit:</span> <strong>${escapeHtml(s["Reine Gehzeit"] || "–")}</strong></div>
+                <div><span class="text-stone-400">ÖV/Taxi:</span> <strong>${escapeHtml(s["Fahrtzeit ÖV/Taxi"] || "–")}</strong></div>
+                <div><span class="text-stone-400">Tempel:</span> <strong>${escapeHtml(s["Tempelzeit"] || "–")}</strong></div>
+                <div><span class="text-stone-400">Pausen:</span> <strong>${escapeHtml(s["Pausen"] || "–")}</strong></div>
+                <div class="col-span-2"><span class="text-stone-400">Gesamt:</span> <strong class="text-indigo-600 dark:text-indigo-400">${escapeHtml(s["Gesamtzeit"] || "–")}</strong></div>
+              </div>
+
+              <!-- Transport-Mix -->
+              <div class="text-xs text-stone-600 dark:text-stone-300">
+                <span class="text-stone-400">Transport:</span> ${escapeHtml(s["Transport-Mix"] || "–")}
+              </div>
+
+              <!-- Hub, Hotel & Buchungsstatus -->
+              <div class="pt-2 border-t border-stone-200/60 dark:border-carbon-700/60 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold truncate">🏨 ${escapeHtml(s.Hub || "–")}</div>
+                  <div class="text-xs text-stone-500 dark:text-stone-400 truncate">${escapeHtml(s.Hotel || "–")}</div>
+                </div>
+                <div class="w-32 shrink-0">
+                  ${buildSelectHTML(s.id, "Buchungsstatus", BOOKING_OPTIONS, s.Buchungsstatus, BOOKING_SELECT_STYLES)}
+                </div>
+              </div>
+
+              <!-- Notizen & Schlechtwetter -->
+              ${s.Notizen ? `<p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed"><span class="font-semibold">Notizen:</span> ${escapeHtml(s.Notizen)}</p>` : ""}
+              ${s["Schlechtwetter-Alternative"] ? `<p class="text-xs text-sky-800 dark:text-sky-300 bg-sky-50/70 dark:bg-sky-950/30 p-2 rounded-lg leading-relaxed">🌧️ ${escapeHtml(s["Schlechtwetter-Alternative"])}</p>` : ""}
+            </div>
+
+            <!-- Grosse Touch-Aktionsbuttons -->
+            <div class="flex items-center gap-2 pt-1">
+              <a href="${hasUrl ? escapeHtml(s["Google Maps Link"].trim()) : "#"}" target="_blank" rel="noopener noreferrer"
+                class="flex-1 min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${hasUrl ? "bg-indigo-600 hover:bg-indigo-700 text-white" : "bg-stone-200 dark:bg-carbon-700 text-stone-400 pointer-events-none"}">
+                <span>🗺️</span><span>In Google Maps öffnen ↗</span>
+              </a>
+              <button type="button" data-open-id="${s.id}"
+                class="min-h-[44px] px-3.5 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-stone-100 dark:hover:bg-white text-white dark:text-carbon-950 text-xs font-semibold transition">
+                Bearbeiten
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">${cards}</div>`;
+    }
+
+    function renderAll(forceRebuild = false) {
+      renderKPIs();
+      renderHubFilterOptions();
+      renderPrefectureChips();
+      renderViewToggle();
+      renderStagesList(forceRebuild);
+      renderUndoButton();
+    }
+
+    // =========================================================================
+    // 10. DETAIL- & BEARBEITUNGS-DRAWER (ALLE 22 FELDER)
+    // =========================================================================
+    function openDrawer(id) {
+      const stage = state.stages.find(s => s.id === id);
+      if (!stage) return;
+      state.selectedId = id;
+      populateDrawer(stage);
+
+      const backdrop = document.getElementById("drawer-backdrop");
+      const drawer = document.getElementById("detail-drawer");
+      backdrop.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        backdrop.classList.remove("opacity-0");
+        drawer.classList.remove("translate-x-full");
+      });
+      document.body.classList.add("overflow-hidden");
+    }
+
+    function closeDrawer() {
+      flushPendingDebounces();
+      state.selectedId = null;
+
+      const backdrop = document.getElementById("drawer-backdrop");
+      const drawer = document.getElementById("detail-drawer");
+      backdrop.classList.add("opacity-0");
+      drawer.classList.add("translate-x-full");
+      setTimeout(() => backdrop.classList.add("hidden"), 200);
+      document.body.classList.remove("overflow-hidden");
+    }
+
+    function populateDrawer(stage) {
+      document.getElementById("drawer-day-badge").textContent = `Tag ${stage.Tag}`;
+      const prefBadge = document.getElementById("drawer-pref-badge");
+      const prefStyle = PREFECTURE_STYLES[stage.Präfektur] || PREFECTURE_STYLES.Tokushima;
+      prefBadge.textContent = stage.Präfektur || "–";
+      prefBadge.className = `px-2.5 py-0.5 rounded-lg text-xs font-medium ${prefStyle.badge}`;
+      document.getElementById("drawer-title").textContent = stage.Etappe || `Tag ${stage.Tag}`;
+
+      CSV_COLUMNS.forEach(col => {
+        const el = document.getElementById(`field-${col}`);
+        if (el) el.value = stage[col] ?? "";
+      });
+
+      renderTransportTags(stage["Transport-Mix"] || "");
+      updateDrawerMapsButton(stage["Google Maps Link"] || "");
+    }
+
+    function syncDrawerFromState() {
+      const stage = state.stages.find(s => s.id === state.selectedId);
+      if (!stage) return;
+      document.getElementById("drawer-day-badge").textContent = `Tag ${stage.Tag}`;
+      document.getElementById("drawer-title").textContent = stage.Etappe || `Tag ${stage.Tag}`;
+      const prefBadge = document.getElementById("drawer-pref-badge");
+      const prefStyle = PREFECTURE_STYLES[stage.Präfektur] || PREFECTURE_STYLES.Tokushima;
+      prefBadge.textContent = stage.Präfektur || "–";
+      prefBadge.className = `px-2.5 py-0.5 rounded-lg text-xs font-medium ${prefStyle.badge}`;
+
+      const activeEl = document.activeElement;
+      CSV_COLUMNS.forEach(col => {
+        const el = document.getElementById(`field-${col}`);
+        if (el && el !== activeEl) {
+          el.value = stage[col] ?? "";
+        }
+      });
+      renderTransportTags(stage["Transport-Mix"] || "");
+      updateDrawerMapsButton(stage["Google Maps Link"] || "");
+    }
+
+    function renderTransportTags(currentMix) {
+      const container = document.getElementById("transport-quick-tags");
+      const parts = currentMix.split(",").map(p => p.trim()).filter(Boolean);
+      container.innerHTML = TRANSPORT_OPTIONS.map(opt => {
+        const active = parts.some(p => p.toLowerCase() === opt.toLowerCase());
+        const cls = active
+          ? "bg-stone-900 text-white border-stone-900 dark:bg-stone-100 dark:text-carbon-950 dark:border-stone-100"
+          : "bg-washi-50 text-stone-700 border-stone-200 hover:bg-stone-100 dark:bg-carbon-900 dark:text-stone-300 dark:border-carbon-700";
+        return `
+          <button type="button" data-transport-tag="${opt}"
+            class="min-h-[36px] px-3 py-1 rounded-xl text-xs font-medium border transition ${cls}">
+            ${active ? "✓ " : "+ "}${opt}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function updateDrawerMapsButton(url) {
+      const link = document.getElementById("btn-drawer-open-maps");
+      if (url && url.trim().startsWith("http")) {
+        link.href = url.trim();
+        link.classList.remove("opacity-40", "pointer-events-none");
+      } else {
+        link.href = "#";
+        link.classList.add("opacity-40", "pointer-events-none");
+      }
+    }
+
+    function flashDrawerSavedHint() {
+      const hint = document.getElementById("drawer-save-hint");
+      if (!hint || !state.selectedId) return;
+      hint.textContent = state.cloudReady ? "✓ Live synchronisiert" : "✓ Lokal gespeichert";
+      hint.classList.remove("hidden");
+      clearTimeout(hint._timer);
+      hint._timer = setTimeout(() => hint.classList.add("hidden"), 2000);
+    }
+
+    function toggleTransportInString(currentVal, tag) {
+      let parts = String(currentVal || "").split(",").map(p => p.trim()).filter(Boolean);
+      const existingIdx = parts.findIndex(p => p.toLowerCase() === tag.toLowerCase());
+      if (existingIdx >= 0) parts.splice(existingIdx, 1);
+      else parts.push(tag);
+      return parts.join(", ");
+    }
+
+    // =========================================================================
+    // 11. CSV 1:1 EXPORT (MIT BOM), CSV/JSON IMPORT & DOPPELTER RESET
+    // =========================================================================
+    function openBackupModal() {
+      const overlay = document.getElementById("backup-modal-overlay");
+      overlay.classList.remove("hidden");
+      overlay.classList.add("flex");
+    }
+
+    function closeBackupModal() {
+      const overlay = document.getElementById("backup-modal-overlay");
+      overlay.classList.add("hidden");
+      overlay.classList.remove("flex");
+    }
+
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      flushPendingDebounces();
+      const escapeCSV = (val) => {
+        const s = String(val ?? "");
+        if (s.includes(";") || s.includes('"') || s.includes("\n") || s.includes("\r")) {
+          return `"${s.replace(/"/g, '""')}"`;
+        }
+        return s;
+      };
+      const header = CSV_COLUMNS.map(escapeCSV).join(";");
+      const lines = state.stages.map(stage => CSV_COLUMNS.map(col => escapeCSV(stage[col])).join(";"));
+      const csvContent = "\uFEFF" + [header, ...lines].join("\r\n");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadBlob(csvContent, `shikoku88_pilgerplan_2027_${dateStr}.csv`, "text/csv;charset=utf-8;");
+      showToast("CSV-Export (22 Spalten, UTF-8 BOM) heruntergeladen.", "success");
+    }
+
+    function exportJSON() {
+      flushPendingDebounces();
+      const data = state.stages.map(cloneStageData);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      downloadBlob(JSON.stringify(data, null, 2), `shikoku88_backup_${dateStr}.json`, "application/json;charset=utf-8;");
+      showToast("JSON-Backup heruntergeladen.", "success");
+    }
+
+    function parseCSVText(text) {
+      const clean = text.replace(/^\uFEFF/, "");
+      const firstLine = clean.split(/\r?\n/)[0] || "";
+      const delimiter = (firstLine.match(/;/g) || []).length >= (firstLine.match(/,/g) || []).length ? ";" : ",";
+
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { field += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { field += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === delimiter) { row.push(field); field = ""; }
+          else if (ch === "\r" && next === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; }
+          else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+          else { field += ch; }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      const nonEmpty = rows.filter(r => r.some(cell => cell.trim() !== ""));
+      if (nonEmpty.length < 2) return [];
+
+      const headers = nonEmpty[0].map(h => h.trim());
+      return nonEmpty.slice(1).map(r => {
+        const obj = {};
+        CSV_COLUMNS.forEach(col => { obj[col] = ""; });
+        headers.forEach((h, idx) => {
+          if (CSV_COLUMNS.includes(h)) {
+            obj[h] = (r[idx] ?? "").trim();
+          }
+        });
+        return obj;
+      });
+    }
+
+    async function handleFileImport(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let parsed = [];
+        if (file.name.toLowerCase().endsWith(".json")) {
+          const json = JSON.parse(text);
+          if (!Array.isArray(json)) throw new Error("JSON muss eine Liste enthalten.");
+          parsed = json.map(cloneStageData);
+        } else {
+          parsed = parseCSVText(text);
+        }
+
+        if (parsed.length === 0) {
+          showToast("Keine gültigen Etappen in der Datei gefunden.", "error");
+          return;
+        }
+
+        const ok = await showConfirmModal({
+          icon: "📥",
+          title: `${parsed.length} Etappen importieren?`,
+          message: `Die Datei «${file.name}» enthält ${parsed.length} Tage. Dein aktueller Plan (${state.stages.length} Tage) wird aktualisiert und sofort synchronisiert.`,
+          confirmText: "Jetzt importieren"
+        });
+        if (!ok) return;
+
+        await replaceAllStages(parsed, `Import (${file.name})`);
+        showToast(`${parsed.length} Etappen erfolgreich importiert.`, "success");
+      } catch (err) {
+        console.error("Import-Fehler:", err);
+        showToast("Datei konnte nicht gelesen werden.", "error");
+      }
+    }
+
+    async function handleResetToDefault() {
+      const step1 = await showConfirmModal({
+        icon: "⚠️",
+        title: "Originaldaten wiederherstellen? (1/2)",
+        message: "Alle bisherigen Änderungen, Buchungen und Notizen werden durch die 28 Original-Etappen aus der CSV ersetzt.",
+        confirmText: "Weiter zur Bestätigung",
+        danger: true
+      });
+      if (!step1) return;
+
+      const step2 = await showConfirmModal({
+        icon: "🔄",
+        title: "Wirklich zurücksetzen? (2/2)",
+        message: "Der Reset wird sofort gespeichert und synchronisiert (kann direkt danach noch über «Rückgängig» widerrufen werden).",
+        confirmText: "Ja, jetzt zurücksetzen",
+        danger: true
+      });
+      if (!step2) return;
+
+      await replaceAllStages(INITIAL_STAGES, "Originaldaten wiederhergestellt");
+      showToast("Alle 28 Original-Etappen wiederhergestellt.", "success");
+    }
+
+    // =========================================================================
+    // 12. EVENT-LISTENER VERKNÜPFEN
+    // =========================================================================
+    function bindEvents() {
+      window.addEventListener("online", () => {
+        if (state.cloudReady) {
+          updateSyncUI("saving");
+          showToast("Wieder online – Änderungen werden synchronisiert.", "success");
+          setTimeout(() => {
+            if (navigator.onLine && state.syncStatus === "saving") updateSyncUI("saved");
+          }, 1200);
+        } else {
+          initFirebase();
+        }
+      });
+
+      window.addEventListener("offline", () => {
+        updateSyncUI("offline");
+        showToast("Offline-Modus aktiv – Änderungen werden lokal gepuffert.", "warning");
+      });
+
+      // Status-Badge Klick (öffnet Fehler-Modal bei rotem Status)
+      document.getElementById("sync-status-badge").addEventListener("click", () => {
+        if (state.syncStatus === "error") {
+          openSyncErrorModal();
+        }
+      });
+
+      document.getElementById("btn-close-error-modal").addEventListener("click", closeSyncErrorModal);
+      document.getElementById("btn-ok-error-modal").addEventListener("click", closeSyncErrorModal);
+      document.getElementById("btn-retry-firebase").addEventListener("click", () => {
+        closeSyncErrorModal();
+        initFirebase();
+      });
+
+      // Theme umschalten
+      document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+        applyTheme(!state.darkMode);
+      });
+
+      // Undo
+      document.getElementById("btn-undo").addEventListener("click", performUndo);
+
+      // Daten & Backup Modal
+      document.getElementById("btn-open-backup-modal").addEventListener("click", openBackupModal);
+      document.getElementById("btn-close-backup-modal").addEventListener("click", closeBackupModal);
+      document.getElementById("backup-modal-overlay").addEventListener("click", (e) => {
+        if (e.target.id === "backup-modal-overlay") closeBackupModal();
+      });
+
+      document.getElementById("action-export-csv").addEventListener("click", () => {
+        closeBackupModal();
+        exportCSV();
+      });
+      document.getElementById("action-export-json").addEventListener("click", () => {
+        closeBackupModal();
+        exportJSON();
+      });
+      document.getElementById("action-import-file").addEventListener("click", () => {
+        closeBackupModal();
+        const input = document.getElementById("file-import-input");
+        input.value = "";
+        input.click();
+      });
+      document.getElementById("file-import-input").addEventListener("change", (e) => {
+        if (e.target.files && e.target.files[0]) handleFileImport(e.target.files[0]);
+      });
+      document.getElementById("action-reset-default").addEventListener("click", () => {
+        closeBackupModal();
+        handleResetToDefault();
+      });
+
+      // Spalten-Picker Dropdown
+      const colPickerBtn = document.getElementById("btn-column-picker");
+      const colPickerMenu = document.getElementById("column-picker-dropdown");
+      colPickerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        colPickerMenu.classList.toggle("hidden");
+      });
+      colPickerMenu.addEventListener("click", (e) => e.stopPropagation());
+      document.addEventListener("click", () => colPickerMenu.classList.add("hidden"));
+
+      // Auto-Gesamtzeit Toggle (in meta/settings + localStorage gespeichert)
+      const autoTimeEl = document.getElementById("toggle-auto-total-time");
+      autoTimeEl.checked = state.autoCalcTotalTime;
+      autoTimeEl.addEventListener("change", (e) => {
+        state.autoCalcTotalTime = e.target.checked;
+        try { localStorage.setItem(LS_KEY_AUTOTIME, String(state.autoCalcTotalTime)); } catch (_) {}
+        if (db && state.cloudReady) {
+          setDoc(getSettingsDocRef(), { autoCalcTotalTime: state.autoCalcTotalTime }, { merge: true }).catch(() => {});
+        }
+        showToast(
+          state.autoCalcTotalTime
+            ? "Auto-Gesamtzeit aktiv: Änderungen an Zeitfeldern summieren automatisch."
+            : "Auto-Gesamtzeit deaktiviert: Gesamtzeit wird manuell gepflegt.",
+          "info"
+        );
+      });
+
+      // Spalten-Gruppen Buttons
+      document.getElementById("column-group-buttons").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-col-group]");
+        if (!btn) return;
+        const key = btn.dataset.colGroup;
+        state.activeColumnGroup = key;
+        state.visibleColumns = new Set(COLUMN_GROUPS[key].cols);
+        renderColumnControls();
+        renderStagesList(true);
+      });
+
+      // Einzelspalten ein-/ausblenden
+      document.getElementById("column-picker-list").addEventListener("change", (e) => {
+        const cb = e.target.closest("[data-toggle-col]");
+        if (!cb) return;
+        const col = cb.dataset.toggleCol;
+        if (cb.checked) {
+          state.visibleColumns.add(col);
+        } else if (state.visibleColumns.size > 1) {
+          state.visibleColumns.delete(col);
+        } else {
+          cb.checked = true;
+          showToast("Mindestens eine Spalte muss sichtbar bleiben.", "warning");
+          return;
+        }
+        state.activeColumnGroup = state.visibleColumns.size === CSV_COLUMNS.length ? "all" : "custom";
+        renderColumnControls();
+        renderStagesList(true);
+      });
+
+      document.getElementById("btn-show-all-cols").addEventListener("click", () => {
+        state.activeColumnGroup = "all";
+        state.visibleColumns = new Set(CSV_COLUMNS);
+        renderColumnControls();
+        renderStagesList(true);
+      });
+
+      // Suche & Filter
+      document.getElementById("search-input").addEventListener("input", (e) => {
+        state.filters.search = e.target.value;
+        renderStagesList(true);
+      });
+      document.getElementById("filter-status").addEventListener("change", (e) => {
+        state.filters.status = e.target.value;
+        renderStagesList(true);
+      });
+      document.getElementById("filter-booking").addEventListener("change", (e) => {
+        state.filters.booking = e.target.value;
+        renderStagesList(true);
+      });
+      document.getElementById("filter-hub").addEventListener("change", (e) => {
+        state.filters.hub = e.target.value;
+        renderStagesList(true);
+      });
+      document.getElementById("prefecture-chips").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pref]");
+        if (!btn) return;
+        state.filters.prefecture = btn.dataset.pref;
+        renderPrefectureChips();
+        renderStagesList(true);
+      });
+
+      // Ansichts-Umschalter
+      document.getElementById("btn-view-table").addEventListener("click", () => {
+        state.viewMode = "table";
+        renderViewToggle();
+        renderStagesList(true);
+      });
+      document.getElementById("btn-view-cards").addEventListener("click", () => {
+        state.viewMode = "cards";
+        renderViewToggle();
+        renderStagesList(true);
+      });
+
+      // + Neuer Tag
+      document.getElementById("btn-add-day").addEventListener("click", addNewStage);
+
+      // Inline-Editing & Klicks in Tabelle / Karten
+      const stagesContainer = document.getElementById("stages-container");
+
+      stagesContainer.addEventListener("input", (e) => {
+        const el = e.target.closest("[data-inline-field]");
+        if (!el || el.dataset.immediate === "true") return;
+        scheduleStageFieldSave(el.dataset.inlineId, el.dataset.inlineField, el.value, false);
+      });
+
+      stagesContainer.addEventListener("change", (e) => {
+        const el = e.target.closest("[data-inline-field]");
+        if (!el || el.dataset.immediate !== "true") return;
+        scheduleStageFieldSave(el.dataset.inlineId, el.dataset.inlineField, el.value, true);
+      });
+
+      stagesContainer.addEventListener("click", (e) => {
+        const trChip = e.target.closest("[data-inline-transport-id]");
+        if (trChip) {
+          const id = trChip.dataset.inlineTransportId;
+          const opt = trChip.dataset.transportOpt;
+          const stage = state.stages.find(s => s.id === id);
+          if (!stage) return;
+          const nextVal = toggleTransportInString(stage["Transport-Mix"], opt);
+          saveStagePatch(id, { "Transport-Mix": nextVal }, `Tag ${stage.Tag} · Transport-Mix`, true);
+          renderStagesList(true);
+          return;
+        }
+
+        const openBtn = e.target.closest("[data-open-id]");
+        if (openBtn) {
+          openDrawer(openBtn.dataset.openId);
+        }
+      });
+
+      // Drawer schliessen
+      document.getElementById("btn-close-drawer").addEventListener("click", closeDrawer);
+      document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (!document.getElementById("modal-overlay").classList.contains("hidden")) {
+            closeModal(false);
+          } else if (!document.getElementById("backup-modal-overlay").classList.contains("hidden")) {
+            closeBackupModal();
+          } else if (!document.getElementById("sync-error-modal-overlay").classList.contains("hidden")) {
+            closeSyncErrorModal();
+          } else if (state.selectedId) {
+            closeDrawer();
+          }
+        }
+      });
+
+      // Auto-Save im Drawer
+      document.getElementById("drawer-body").addEventListener("input", (e) => {
+        const el = e.target.closest("[data-field]");
+        if (!el || el.dataset.immediate === "true" || !state.selectedId) return;
+        scheduleStageFieldSave(state.selectedId, el.dataset.field, el.value, false);
+        if (el.dataset.field === "Transport-Mix") renderTransportTags(el.value);
+        if (el.dataset.field === "Google Maps Link") updateDrawerMapsButton(el.value);
+      });
+
+      document.getElementById("drawer-body").addEventListener("change", (e) => {
+        const el = e.target.closest("[data-field]");
+        if (!el || el.dataset.immediate !== "true" || !state.selectedId) return;
+        scheduleStageFieldSave(state.selectedId, el.dataset.field, el.value, true);
+      });
+
+      // Drawer: Gesamtzeit berechnen
+      document.getElementById("btn-drawer-calc-time").addEventListener("click", () => {
+        if (!state.selectedId) return;
+        const stage = state.stages.find(s => s.id === state.selectedId);
+        if (!stage) return;
+        const calculated = computeTotalTimeForStage(stage);
+        document.getElementById("field-Gesamtzeit").value = calculated;
+        saveStagePatch(state.selectedId, { Gesamtzeit: calculated }, `Tag ${stage.Tag} · Gesamtzeit berechnet`, true);
+        showToast(`Gesamtzeit berechnet: ${calculated}`, "info");
+      });
+
+      // Drawer: Transport-Mix Chips
+      document.getElementById("transport-quick-tags").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-transport-tag]");
+        if (!btn || !state.selectedId) return;
+        const input = document.getElementById("field-Transport-Mix");
+        const nextVal = toggleTransportInString(input.value, btn.dataset.transportTag);
+        input.value = nextVal;
+        renderTransportTags(nextVal);
+        scheduleStageFieldSave(state.selectedId, "Transport-Mix", nextVal, true);
+      });
+
+      // Tag löschen im Drawer
+      document.getElementById("btn-delete-stage").addEventListener("click", () => {
+        if (state.selectedId) deleteStage(state.selectedId);
+      });
+
+      // Bestätigungs-Modal Buttons
+      document.getElementById("modal-btn-cancel").addEventListener("click", () => closeModal(false));
+      document.getElementById("modal-btn-confirm").addEventListener("click", () => closeModal(true));
+    }
+
+    // =========================================================================
+    // 13. START DER ANWENDUNG
+    // =========================================================================
+    applyTheme(state.darkMode);
+    bindEvents();
+    initFirebase();
+  </script>
+</body>
+</html>
