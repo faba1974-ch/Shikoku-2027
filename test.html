@@ -9,10 +9,10 @@
   <!-- Tailwind CSS CDN (1:1 alle Utility- & Arbitrary-Klassen ohne Build-Schritt) -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- React 18 & Babel Standalone für direktes Ausführen auf GitHub Pages -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Gepinnte, zuverlässige CDN-Versionen (jsDelivr) für React 18 & Babel Standalone -->
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js"></script>
 
   <style>
     html, body {
@@ -23,7 +23,7 @@
     }
   </style>
 
-  <!-- Synchronisations-Bridge vorbereiten (verhindert Race Conditions zwischen ESM & Babel) -->
+  <!-- Synchronisations-Bridge vorbereiten -->
   <script>
     window.__shikokuFirebaseReady = new Promise(function (resolve) {
       window.__resolveShikokuFirebase = resolve;
@@ -73,7 +73,6 @@
           db = getFirestore(app);
         }
 
-        // Anonyme Anmeldung (falls offline mit bestehendem Cache, trotzdem weiterlaufen lassen)
         try {
           await signInAnonymously(auth);
         } catch (authErr) {
@@ -106,7 +105,6 @@
             );
           },
           save: async ({ stages, stamps, templeNotes }) => {
-            // Undefined-Werte sicher entfernen (Firestore erlaubt kein undefined)
             const cleanPayload = JSON.parse(
               JSON.stringify({
                 stages,
@@ -130,9 +128,14 @@
   </script>
 </head>
 <body class="bg-[#090b0f] text-[#f1f5f9]">
-  <div id="root"></div>
+  <div id="root">
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#94a3b8;font-size:14px;">
+      Shikoku 88 Henro Studio wird geladen…
+    </div>
+  </div>
 
-  <script type="text/babel" data-presets="react">
+  <!-- App-Quellcode (wird unten kontrolliert mit Babel kompiliert & mit Fehleranzeige gestartet) -->
+  <script id="shikoku-app-source" type="text/plain">
 const { useState, useEffect, useMemo, useRef } = React;
 
 /* ============================================================================
@@ -5315,12 +5318,84 @@ function App() {
   );
 }
 
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-[#090b0f] text-[#fca5a5] p-6 font-mono text-xs">
+          <div className="max-w-2xl mx-auto bg-[#12161f] border border-[#e5484d]/50 rounded-xl p-5 space-y-2">
+            <div className="text-sm font-bold text-white">Laufzeitfehler beim Rendern</div>
+            <pre className="whitespace-pre-wrap break-words text-[#fca5a5]">
+              {String(this.state.error && (this.state.error.stack || this.state.error.message || this.state.error))}
+            </pre>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const rootEl = document.getElementById("root");
 if (ReactDOM.createRoot) {
-  ReactDOM.createRoot(rootEl).render(<App />);
+  ReactDOM.createRoot(rootEl).render(
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
+  );
 } else {
-  ReactDOM.render(<App />, rootEl);
+  ReactDOM.render(
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>,
+    rootEl
+  );
 }
+  </script>
+
+  <!-- Kontrollierter Boot-Loader mit sichtbarer Fehlerdiagnose -->
+  <script>
+    (function bootApp() {
+      function showBootError(title, detail) {
+        var root = document.getElementById("root");
+        if (!root) return;
+        root.innerHTML =
+          '<div style="min-height:100vh;background:#090b0f;color:#fca5a5;padding:24px;font-family:monospace;font-size:13px;">' +
+          '<div style="max-width:720px;margin:0 auto;background:#12161f;border:1px solid rgba(229,72,77,0.5);border-radius:12px;padding:20px;">' +
+          '<div style="color:#ffffff;font-weight:700;font-size:15px;margin-bottom:8px;">' + title + '</div>' +
+          '<pre style="white-space:pre-wrap;word-break:break-word;margin:0;">' +
+          String(detail).replace(/[<>&]/g, function (c) { return ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]; }) +
+          '</pre></div></div>';
+      }
+
+      try {
+        if (!window.React || !window.ReactDOM) {
+          throw new Error("React / ReactDOM konnte nicht vom CDN geladen werden (evtl. Blocker oder Offline-Erststart).");
+        }
+        if (!window.Babel) {
+          throw new Error("Babel Standalone konnte nicht vom CDN geladen werden.");
+        }
+        var srcEl = document.getElementById("shikoku-app-source");
+        if (!srcEl) {
+          throw new Error("App-Quellcode (#shikoku-app-source) nicht gefunden.");
+        }
+        var compiled = window.Babel.transform(srcEl.textContent, {
+          presets: ["react"],
+          filename: "shikoku_studio.jsx"
+        }).code;
+        (new Function(compiled))();
+      } catch (err) {
+        console.error("[Shikoku Studio Boot-Fehler]", err);
+        showBootError("Startfehler in test.html", err && (err.stack || err.message || err));
+      }
+    })();
   </script>
 </body>
 </html>
