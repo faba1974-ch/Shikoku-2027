@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<head>
+<head><script type='text/javascript' nonce='iHgCpnbspNv/SoMJ8t/hhQ==' src='https://contribution.usercontent.google.com/3z1VEyioL37KCMb8tTlX6ql4837nTzWukWsvmYqA2NWgs7HI2SL9edgjU6kBSwI0qm1DypZYhjOVmi0WRCJKh667tXR5ATBlbKCcxqZDFUgzmoHqskEfF10RPx4pAG0ITV1LZ8zlZzsUWBMCMOYJH3m8ArMumGrHR7-jn9wN1hIbaTY6SG1o_JJH5Uy1geqfAXk_rBETVZxwx5S8Qd0jmcQsD85QDTY9JaOqEPBN_pHX9N2Ll5SecOXs-R86YXwlBttUBJ-7hQ7noXqNy1HNsqd4GBSdtKXIivk3EWqJVGWBFiMiGLOSeODFM9p9uoB290uKoh1G0ILPyi-ucIg6Itv854zshwmGX9o8HN6HbJLKqkZ7DhGWDHWMglPDGK47uflLf5EC40ljB7WM-ieRaUdSqLPEeG2o0k4hGEWF1dMHLFKglbZWSgdr7BItwVlPGIu4nuNJ21SfV-fK7Tnt5G7hGcUnW6tsbJofYQ5WhiGuHtBRIKE7i0hJP8BHYeii4OrH7697vps00PN-q2Ij5N4Ou1M8sP5WOYnJ0Wku6bHir5x7U39Z3eqq93aRllxy8nW_QgL7eWUpFLMzbI8Jyo1WPUK8VX6g3NdEdkdQ-_jprywMk38HJqLj787l_Yt9X2i3FwtLX1TfSHsVTwym-vVgjpfUA5pZHowxrfeSZdLg9jmaIEjXKC4-yD0Nl4RyL4-DKibQVtVSPN8cpGuWtLrZuvAlRzHwIk0moWKrl1el'></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090b0f" />
@@ -104,12 +104,14 @@
               }
             );
           },
-          save: async ({ stages, stamps, templeNotes }) => {
+          save: async ({ stages, stamps, templeNotes, startDate, globalLinks }) => {
             const cleanPayload = JSON.parse(
               JSON.stringify({
                 stages,
                 stamps,
                 templeNotes,
+                startDate,
+                globalLinks,
                 updatedAt: new Date().toISOString(),
                 clientId: CLIENT_ID
               })
@@ -361,12 +363,29 @@ const Coffee = (p) => (
     <line x1="14" y1="2" x2="14" y2="4" />
   </SvgIcon>
 );
+const Link2 = (p) => (
+  <SvgIcon {...p}>
+    <path d="M9 17H7A5 5 0 0 1 7 7h2" />
+    <path d="M15 7h2a5 5 0 1 1 0 10h-2" />
+    <line x1="8" y1="12" x2="16" y2="12" />
+  </SvgIcon>
+);
 
 /* ============================================================================
    2. KONSTANTEN & VOLLSTÄNDIGER 88-TEMPEL-DATENSATZ
    Format: [id, romaji, kanji, prefecture, elevation(m), distNext(km), isMountain, tip]
    ============================================================================ */
 const STORAGE_KEY = "shikoku_henro_studio_2027_v3";
+const DEFAULT_START_DATE = "2027-10-16";
+const WEEKDAYS_DE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const DEFAULT_GLOBAL_LINKS = [
+  {
+    id: "gl-alltrails",
+    label: "AllTrails (Meine Wanderrouten)",
+    url: "https://www.alltrails.com/de/",
+    note: "URL hier mit deiner eigenen AllTrails-Liste ersetzen",
+  },
+];
 const PREFECTURES = ["Tokushima", "Kochi", "Ehime", "Kagawa"];
 const TRANSPORT_OPTIONS = ["Fuss", "JR-Zug", "Bus", "Taxi", "Seilbahn", "Fähre", "Mietwagen"];
 const DEFAULT_TEMPLE_MIN = 20;
@@ -1044,6 +1063,195 @@ function normalizeCustomUrl(url) {
   return "";
 }
 
+function normalizeExternalUrl(url) {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return "";
+}
+
+function detectLinkPlatform(url, fallbackLabel = "") {
+  const norm = normalizeExternalUrl(url);
+  const low = (norm || url || "").toLowerCase();
+  if (low.includes("alltrails.")) return { label: "AllTrails", tone: "alltrails" };
+  if (low.includes("komoot.")) return { label: "Komoot", tone: "komoot" };
+  if (low.includes("outdooractive.")) return { label: "Outdooractive", tone: "alltrails" };
+  if (low.includes("yamap.")) return { label: "YAMAP", tone: "yamap" };
+  if (low.includes("strava.")) return { label: "Strava", tone: "yamap" };
+  if (low.includes("garmin.")) return { label: "Garmin", tone: "sky" };
+  if (low.includes("gpx.studio") || low.includes("mapy.") || low.includes("ridewithgps.")) {
+    return { label: "GPX-Karte", tone: "sky" };
+  }
+  if (low.includes("maps.app.goo.gl") || low.includes("google.com/maps") || low.includes("google.ch/maps")) {
+    return { label: "Google Maps", tone: "sky" };
+  }
+  if (low.includes("booking.") || low.includes("rakuten.") || low.includes("jalan.") || low.includes("agoda.")) {
+    return { label: "Hotel", tone: "gold" };
+  }
+  if (low.includes("jr-shikoku.") || low.includes("navitime.") || low.includes("jorudan.")) {
+    return { label: "ÖV-Plan", tone: "sky" };
+  }
+  if (fallbackLabel) return { label: fallbackLabel, tone: "default" };
+  try {
+    if (norm) {
+      const host = new URL(norm).hostname.replace(/^www\./i, "");
+      const base = host.split(".")[0];
+      if (base) return { label: base.charAt(0).toUpperCase() + base.slice(1), tone: "default" };
+    }
+  } catch {
+    // ignore
+  }
+  return { label: "Route", tone: "default" };
+}
+
+function getLinkBadgeClasses(url, label = "") {
+  const { tone } = detectLinkPlatform(url, label);
+  const lowLabel = (label || "").toLowerCase();
+  if (tone === "alltrails" || lowLabel.includes("alltrails")) {
+    return "bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/40 text-emerald-300";
+  }
+  if (tone === "komoot" || lowLabel.includes("komoot")) {
+    return "bg-lime-500/15 hover:bg-lime-500/25 border-lime-400/40 text-lime-300";
+  }
+  if (tone === "yamap" || lowLabel.includes("yamap") || lowLabel.includes("strava")) {
+    return "bg-orange-500/15 hover:bg-orange-500/25 border-orange-400/40 text-orange-300";
+  }
+  if (tone === "gold") {
+    return "bg-[#d4a359]/15 hover:bg-[#d4a359]/25 border-[#d4a359]/40 text-[#d4a359]";
+  }
+  if (tone === "sky") {
+    return "bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/40 text-sky-300";
+  }
+  return "bg-teal-500/15 hover:bg-teal-500/25 border-teal-400/35 text-teal-300";
+}
+
+function parseIsoDate(isoStr) {
+  if (typeof isoStr !== "string") return null;
+  const m = isoStr.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== mo - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return { y, m: mo, d };
+}
+
+function addDaysToIso(isoStr, deltaDays) {
+  const p = parseIsoDate(isoStr) || parseIsoDate(DEFAULT_START_DATE);
+  const dt = new Date(Date.UTC(p.y, p.m - 1, p.d + (Number(deltaDays) || 0)));
+  const y = dt.getUTCFullYear();
+  const m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(dt.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function diffDaysBetweenIso(startIso, endIso) {
+  const a = parseIsoDate(startIso);
+  const b = parseIsoDate(endIso);
+  if (!a || !b) return 0;
+  const t1 = Date.UTC(a.y, a.m - 1, a.d);
+  const t2 = Date.UTC(b.y, b.m - 1, b.d);
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function formatStageDateFromIso(isoStr) {
+  const p = parseIsoDate(isoStr);
+  if (!p) return "";
+  const dt = new Date(Date.UTC(p.y, p.m - 1, p.d));
+  const wd = WEEKDAYS_DE[dt.getUTCDay()];
+  const dd = String(p.d).padStart(2, "0");
+  const mm = String(p.m).padStart(2, "0");
+  return `${wd}, ${dd}.${mm}.${p.y}`;
+}
+
+function formatTripDateRange(startIso, totalDays) {
+  const count = Math.max(1, Number(totalDays) || 1);
+  const pStart = parseIsoDate(startIso) || parseIsoDate(DEFAULT_START_DATE);
+  const endIso = addDaysToIso(startIso, count - 1);
+  const pEnd = parseIsoDate(endIso);
+  if (!pStart || !pEnd) return "16.10. – 12.11.2027";
+  const sD = String(pStart.d).padStart(2, "0");
+  const sM = String(pStart.m).padStart(2, "0");
+  const eD = String(pEnd.d).padStart(2, "0");
+  const eM = String(pEnd.m).padStart(2, "0");
+  if (pStart.y === pEnd.y) {
+    return `${sD}.${sM}. – ${eD}.${eM}.${pEnd.y}`;
+  }
+  return `${sD}.${sM}.${pStart.y} – ${eD}.${eM}.${pEnd.y}`;
+}
+
+function inferStartDateFromStages(stagesList) {
+  if (!Array.isArray(stagesList) || stagesList.length === 0) return DEFAULT_START_DATE;
+  const sorted = [...stagesList].sort((a, b) => (Number(a.day) || 0) - (Number(b.day) || 0));
+  for (const st of sorted) {
+    if (typeof st.date === "string") {
+      const match = st.date.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+      if (match) {
+        const iso = `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+        if (parseIsoDate(iso)) {
+          const dayNum = Math.max(1, Number(st.day) || 1);
+          return addDaysToIso(iso, -(dayNum - 1));
+        }
+      }
+    }
+  }
+  return DEFAULT_START_DATE;
+}
+
+function recalculateStageDates(stagesList, startIso, renumberSequential = false) {
+  const sorted = [...stagesList].sort((a, b) => (Number(a.day) || 0) - (Number(b.day) || 0));
+  return sorted.map((s, idx) => {
+    const dayNum = renumberSequential ? idx + 1 : Math.max(1, Number(s.day) || idx + 1);
+    const iso = addDaysToIso(startIso, dayNum - 1);
+    return {
+      ...s,
+      day: dayNum,
+      date: formatStageDateFromIso(iso),
+    };
+  });
+}
+
+function buildBlankExtraStage(dayNum, startIso, templateStage = null, asRestDay = false) {
+  const iso = addDaysToIso(startIso, dayNum - 1);
+  return {
+    id: `day-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    day: dayNum,
+    date: formatStageDateFromIso(iso),
+    prefecture: templateStage?.prefecture || "Tokushima",
+    status: asRestDay ? "ruhetag" : "offen",
+    title: asRestDay ? "Puffer- / Ruhetag" : "Neuer Pilgertag (offen)",
+    startTemple: 0,
+    endTemple: 0,
+    waypoints: [],
+    breaks: [],
+    customMapsUrl: "",
+    externalLinks: [],
+    distanceKm: 0,
+    durationMin: 0,
+    transitTimeMin: 0,
+    templeTimeMin: 0,
+    ascHm: 0,
+    descHm: 0,
+    transportMix: asRestDay ? ["Bus"] : ["Fuss"],
+    hub: templateStage?.hub || "Noch wählen",
+    hotel: "Noch wählen",
+    bookingStatus: "offen",
+    privateBath: "ja",
+    notes: asRestDay
+      ? "Flexibler Puffer- oder Ruhetag."
+      : "Über «Routenplanung» oder «Bearbeiten» mit Tempeln befüllen.",
+    weatherAlt: "",
+  };
+}
+
 function buildStageMapsUrl(stage) {
   const custom = normalizeCustomUrl(stage.customMapsUrl);
   if (custom) return custom;
@@ -1255,6 +1463,37 @@ function App() {
     return {};
   });
 
+  const [startDate, setStartDate] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.startDate === "string" && parseIsoDate(parsed.startDate)) {
+          return parsed.startDate;
+        }
+        if (Array.isArray(parsed.stages) && parsed.stages.length > 0) {
+          return inferStartDateFromStages(parsed.stages);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_START_DATE;
+  });
+
+  const [globalLinks, setGlobalLinks] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.globalLinks)) return parsed.globalLinks;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_GLOBAL_LINKS;
+  });
+
   // ---- Navigation & UI-Zustände ----
   const [activeTab, setActiveTab] = useState("routen"); // routen | etappen | hubs | nokyocho | sos
   const [toast, setToast] = useState(null);
@@ -1272,6 +1511,18 @@ function App() {
   const [editingStage, setEditingStage] = useState(null);
   const [isNewStageDraft, setIsNewStageDraft] = useState(false);
   const [draftWaypointInput, setDraftWaypointInput] = useState("");
+  const [draftLinkLabel, setDraftLinkLabel] = useState("");
+  const [draftLinkUrl, setDraftLinkUrl] = useState("");
+
+  // ---- Modals: Reisezeitraum & Globale Routen-Links (AllTrails etc.) ----
+  const [tripModalOpen, setTripModalOpen] = useState(false);
+  const [tripDraftStart, setTripDraftStart] = useState(DEFAULT_START_DATE);
+  const [tripDraftEnd, setTripDraftEnd] = useState("2027-11-12");
+  const [tripExtraDayMode, setTripExtraDayMode] = useState("walk"); // walk | rest
+  const [linksModalOpen, setLinksModalOpen] = useState(false);
+  const [newGlobalLinkLabel, setNewGlobalLinkLabel] = useState("");
+  const [newGlobalLinkUrl, setNewGlobalLinkUrl] = useState("");
+  const [newGlobalLinkNote, setNewGlobalLinkNote] = useState("");
 
   // ---- Hub-Sammelbearbeitung Modal ----
   const [hubModalData, setHubModalData] = useState(null);
@@ -1319,8 +1570,8 @@ function App() {
   const hasLoadedFromCloudRef = useRef(false);
   const lastSyncedHashRef = useRef("");
   const saveTimerRef = useRef(null);
-  const latestStateRef = useRef({ stages, stamps, templeNotes });
-  latestStateRef.current = { stages, stamps, templeNotes };
+  const latestStateRef = useRef({ stages, stamps, templeNotes, startDate, globalLinks });
+  latestStateRef.current = { stages, stamps, templeNotes, startDate, globalLinks };
 
   // Online/Offline-Status im Browser live überwachen
   useEffect(() => {
@@ -1370,11 +1621,20 @@ function App() {
               data.templeNotes && typeof data.templeNotes === "object"
                 ? data.templeNotes
                 : latestStateRef.current.templeNotes;
+            const nextStartDate =
+              typeof data.startDate === "string" && parseIsoDate(data.startDate)
+                ? data.startDate
+                : inferStartDateFromStages(nextStages);
+            const nextGlobalLinks = Array.isArray(data.globalLinks)
+              ? data.globalLinks
+              : latestStateRef.current.globalLinks;
 
             const remoteHash = JSON.stringify({
               stages: nextStages,
               stamps: nextStamps,
               templeNotes: nextNotes,
+              startDate: nextStartDate,
+              globalLinks: nextGlobalLinks,
             });
             lastSyncedHashRef.current = remoteHash;
             hasLoadedFromCloudRef.current = true;
@@ -1382,6 +1642,8 @@ function App() {
             setStages(nextStages);
             setStamps(nextStamps);
             setTempleNotes(nextNotes);
+            setStartDate(nextStartDate);
+            setGlobalLinks(nextGlobalLinks);
 
             try {
               localStorage.setItem(
@@ -1390,6 +1652,8 @@ function App() {
                   stages: nextStages,
                   stamps: nextStamps,
                   templeNotes: nextNotes,
+                  startDate: nextStartDate,
+                  globalLinks: nextGlobalLinks,
                   updatedAt: data.updatedAt || new Date().toISOString(),
                 })
               );
@@ -1467,7 +1731,7 @@ function App() {
 
   // ---- Automatisches Speichern: localStorage (sofort) + Firestore Echtzeit-Sync (debounced) ----
   useEffect(() => {
-    const payload = { stages, stamps, templeNotes };
+    const payload = { stages, stamps, templeNotes, startDate, globalLinks };
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -1515,7 +1779,7 @@ function App() {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [stages, stamps, templeNotes]);
+  }, [stages, stamps, templeNotes, startDate, globalLinks]);
 
   const syncBadge = useMemo(() => {
     switch (syncStatus) {
@@ -1580,6 +1844,28 @@ function App() {
       stampedCount,
     };
   }, [stages, stamps]);
+
+  const maxStageDay = useMemo(
+    () => Math.max(stages.length, stages.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0)),
+    [stages]
+  );
+
+  const tripEndDate = useMemo(
+    () => addDaysToIso(startDate, Math.max(0, maxStageDay - 1)),
+    [startDate, maxStageDay]
+  );
+
+  const tripDateRange = useMemo(
+    () => formatTripDateRange(startDate, Math.max(1, maxStageDay)),
+    [startDate, maxStageDay]
+  );
+
+  const primaryAllTrailsUrl = useMemo(() => {
+    const found = (globalLinks || []).find((l) =>
+      `${l.label || ""} ${l.url || ""}`.toLowerCase().includes("alltrails")
+    );
+    return (found && normalizeExternalUrl(found.url)) || "https://www.alltrails.com/de/";
+  }, [globalLinks]);
 
   const hubGroups = useMemo(() => {
     const dict = Object.create(null);
@@ -1875,50 +2161,91 @@ function App() {
       transitTimeMin: timeInfo.transitMin,
       templeTimeMin: timeInfo.templeMin,
       customMapsUrl: stage.customMapsUrl || "",
+      externalLinks: Array.isArray(stage.externalLinks)
+        ? stage.externalLinks.map((l) => ({ ...l }))
+        : [],
       waypoints: Array.isArray(stage.waypoints) ? [...stage.waypoints] : [],
       breaks: Array.isArray(stage.breaks) ? stage.breaks.map((b) => ({ ...b })) : [],
       transportMix: Array.isArray(stage.transportMix) ? [...stage.transportMix] : ["Fuss"],
     });
     setDraftWaypointInput("");
+    setDraftLinkLabel("");
+    setDraftLinkUrl("");
   };
 
   const openNewStageDrawer = (prefill = null) => {
     const maxDay = stages.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+    const nextDay = maxDay + 1;
+    const autoDate = formatStageDateFromIso(addDaysToIso(startDate, nextDay - 1));
+    const lastStage = [...stages].sort((a, b) => a.day - b.day)[stages.length - 1];
     setIsNewStageDraft(true);
     setEditingStage(
-      prefill || {
-        id: `day-${Date.now()}`,
-        day: maxDay + 1,
-        date: `Tag ${maxDay + 1}`,
-        prefecture: prefFilter !== "Alle" ? prefFilter : "Tokushima",
-        status: "offen",
-        title: "Neue Pilgeretappe",
-        startTemple: 1,
-        endTemple: 2,
-        waypoints: [],
-        breaks: [],
-        customMapsUrl: "",
-        distanceKm: 12.0,
-        durationMin: 210,
-        transitTimeMin: 0,
-        templeTimeMin: 40,
-        ascHm: 150,
-        descHm: 150,
-        transportMix: ["Fuss"],
-        hub: "Tokushima City",
-        hotel: "Noch wählen",
-        bookingStatus: "offen",
-        privateBath: "ja",
-        notes: "",
-        weatherAlt: "",
-      }
+      prefill
+        ? {
+            ...prefill,
+            externalLinks: Array.isArray(prefill.externalLinks)
+              ? prefill.externalLinks.map((l) => ({ ...l }))
+              : [],
+          }
+        : {
+            id: `day-${Date.now()}`,
+            day: nextDay,
+            date: autoDate,
+            prefecture:
+              prefFilter !== "Alle" ? prefFilter : lastStage?.prefecture || "Tokushima",
+            status: "offen",
+            title: "Neue Pilgeretappe",
+            startTemple: 0,
+            endTemple: 0,
+            waypoints: [],
+            breaks: [],
+            customMapsUrl: "",
+            externalLinks: [],
+            distanceKm: 12.0,
+            durationMin: 210,
+            transitTimeMin: 0,
+            templeTimeMin: 0,
+            ascHm: 150,
+            descHm: 150,
+            transportMix: ["Fuss"],
+            hub: lastStage?.hub || "Tokushima City",
+            hotel: "Noch wählen",
+            bookingStatus: "offen",
+            privateBath: "ja",
+            notes: "",
+            weatherAlt: "",
+          }
     );
     setDraftWaypointInput("");
+    setDraftLinkLabel("");
+    setDraftLinkUrl("");
   };
 
   const saveEditingStage = (e) => {
     e.preventDefault();
     if (!editingStage) return;
+    const cleanLinks = (editingStage.externalLinks || [])
+      .map((l) => {
+        const norm = normalizeExternalUrl(l.url);
+        if (!norm) return null;
+        return {
+          id: l.id || `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          label: (l.label || "").trim() || detectLinkPlatform(norm).label,
+          url: norm,
+        };
+      })
+      .filter(Boolean);
+
+    // Falls im Eingabefeld noch ein nicht hinzugefügter Link steht, automatisch mit übernehmen
+    const pendingNorm = normalizeExternalUrl(draftLinkUrl);
+    if (pendingNorm) {
+      cleanLinks.push({
+        id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label: (draftLinkLabel || "").trim() || detectLinkPlatform(pendingNorm).label,
+        url: pendingNorm,
+      });
+    }
+
     const cleaned = {
       ...editingStage,
       day: Math.max(1, Number(editingStage.day) || 1),
@@ -1931,6 +2258,7 @@ function App() {
       ascHm: Math.max(0, Number(editingStage.ascHm) || 0),
       descHm: Math.max(0, Number(editingStage.descHm) || 0),
       customMapsUrl: (editingStage.customMapsUrl || "").trim(),
+      externalLinks: cleanLinks,
     };
 
     setStages((prev) => {
@@ -1941,21 +2269,192 @@ function App() {
       return next.sort((a, b) => a.day - b.day);
     });
     setEditingStage(null);
+    setDraftLinkLabel("");
+    setDraftLinkUrl("");
     showToast(`Tag ${cleaned.day} gespeichert`, "success");
   };
 
   const duplicateStage = (stage) => {
     const maxDay = stages.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+    const nextDay = maxDay + 1;
     const copy = {
       ...stage,
       id: `day-${Date.now()}`,
-      day: maxDay + 1,
+      day: nextDay,
+      date: formatStageDateFromIso(addDaysToIso(startDate, nextDay - 1)),
       title: `${stage.title} (Kopie)`,
       status: stage.status === "erledigt" ? "offen" : stage.status,
+      externalLinks: Array.isArray(stage.externalLinks)
+        ? stage.externalLinks.map((l) => ({ ...l }))
+        : [],
     };
     setStages((prev) => [...prev, copy].sort((a, b) => a.day - b.day));
     setEditingStage(null);
     showToast(`Als Tag ${copy.day} dupliziert`, "success");
+  };
+
+  // ---- Reisezeitraum-Steuerung (Startdatum, Enddatum & Tage hinzufügen) ----
+  const openTripModal = () => {
+    setTripDraftStart(startDate);
+    setTripDraftEnd(tripEndDate);
+    setTripExtraDayMode("walk");
+    setTripModalOpen(true);
+  };
+
+  const applyTripSchedule = (e) => {
+    e.preventDefault();
+    if (!parseIsoDate(tripDraftStart)) {
+      showToast("Bitte ein gültiges Startdatum wählen.", "error");
+      return;
+    }
+    const targetDays = Math.max(1, diffDaysBetweenIso(tripDraftStart, tripDraftEnd) + 1);
+    const sorted = [...stages].sort((a, b) => a.day - b.day);
+    let updated = recalculateStageDates(sorted, tripDraftStart, false);
+    const currentMaxDay = updated.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+
+    let addedCount = 0;
+    if (targetDays > currentMaxDay) {
+      const lastStage = updated[updated.length - 1] || null;
+      const extraStages = [];
+      for (let d = currentMaxDay + 1; d <= targetDays; d++) {
+        extraStages.push(
+          buildBlankExtraStage(d, tripDraftStart, lastStage, tripExtraDayMode === "rest")
+        );
+        addedCount += 1;
+      }
+      updated = [...updated, ...extraStages];
+    }
+
+    setStartDate(tripDraftStart);
+    setStages(updated);
+    setTripModalOpen(false);
+    if (addedCount > 0) {
+      showToast(
+        `Zeitraum aktualisiert: Start ${formatStageDateFromIso(tripDraftStart)} (+${addedCount} Tag${
+          addedCount === 1 ? "" : "e"
+        } angehängt)`,
+        "success"
+      );
+    } else {
+      showToast(
+        `Startdatum auf ${formatStageDateFromIso(tripDraftStart)} gesetzt – alle ${
+          updated.length
+        } Tage angepasst`,
+        "success"
+      );
+    }
+  };
+
+  const appendExtraDays = (count, asRestDay = false) => {
+    const n = Math.max(1, Number(count) || 1);
+    const activeStart = parseIsoDate(tripDraftStart) ? tripDraftStart : startDate;
+    const sorted = [...stages].sort((a, b) => a.day - b.day);
+    const baseStages = recalculateStageDates(sorted, activeStart, false);
+    const currentMaxDay = baseStages.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+    const lastStage = baseStages[baseStages.length - 1] || null;
+    const extras = [];
+    for (let i = 1; i <= n; i++) {
+      extras.push(buildBlankExtraStage(currentMaxDay + i, activeStart, lastStage, asRestDay));
+    }
+    const nextAll = [...baseStages, ...extras];
+    const newMaxDay = currentMaxDay + n;
+    setStartDate(activeStart);
+    setStages(nextAll);
+    setTripDraftEnd(addDaysToIso(activeStart, newMaxDay - 1));
+    showToast(
+      `+${n} ${asRestDay ? "Puffer-/Ruhetag" : "Pilgertag"}${n > 1 ? "e" : ""} am Ende angehängt (jetzt ${nextAll.length} Tage)`,
+      "success"
+    );
+  };
+
+  const prependDayBeforeStart = (shiftStartEarlier = true) => {
+    const activeStart = parseIsoDate(tripDraftStart) ? tripDraftStart : startDate;
+    const newStart = shiftStartEarlier ? addDaysToIso(activeStart, -1) : activeStart;
+    const sorted = [...stages].sort((a, b) => a.day - b.day);
+    const firstStage = sorted[0] || null;
+    const shifted = sorted.map((s) => ({
+      ...s,
+      day: (Number(s.day) || 1) + 1,
+    }));
+    const newDayOne = buildBlankExtraStage(1, newStart, firstStage, false);
+    newDayOne.title = "Zusätzlicher Starttag (offen)";
+    const combined = recalculateStageDates([newDayOne, ...shifted], newStart, false);
+    const newMaxDay = combined.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+    setStartDate(newStart);
+    setTripDraftStart(newStart);
+    setTripDraftEnd(addDaysToIso(newStart, newMaxDay - 1));
+    setStages(combined);
+    showToast(
+      `Neuer Tag 1 (${formatStageDateFromIso(newStart)}) vorne eingefügt – alle weiteren Tage verschoben`,
+      "success"
+    );
+  };
+
+  const renumberAndSyncDates = () => {
+    const activeStart = parseIsoDate(tripDraftStart) ? tripDraftStart : startDate;
+    const synced = recalculateStageDates(stages, activeStart, true);
+    setStartDate(activeStart);
+    setStages(synced);
+    setTripDraftEnd(addDaysToIso(activeStart, Math.max(0, synced.length - 1)));
+    showToast(`Alle ${synced.length} Tage lückenlos (1–${synced.length}) neu datiert`, "success");
+  };
+
+  // ---- Externe Links (Etappen-Editor & Globale Sammlung) ----
+  const addDraftExternalLink = () => {
+    const norm = normalizeExternalUrl(draftLinkUrl);
+    if (!norm) {
+      showToast("Bitte eine gültige URL eingeben (z. B. https://www.alltrails.com/...)", "error");
+      return;
+    }
+    const label = (draftLinkLabel || "").trim() || detectLinkPlatform(norm).label;
+    setEditingStage((prev) =>
+      prev
+        ? {
+            ...prev,
+            externalLinks: [
+              ...(prev.externalLinks || []),
+              {
+                id: `lnk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                label,
+                url: norm,
+              },
+            ],
+          }
+        : prev
+    );
+    setDraftLinkLabel("");
+    setDraftLinkUrl("");
+  };
+
+  const addGlobalLink = (e) => {
+    e.preventDefault();
+    const norm = normalizeExternalUrl(newGlobalLinkUrl);
+    if (!norm) {
+      showToast("Bitte eine gültige URL eingeben.", "error");
+      return;
+    }
+    const label = (newGlobalLinkLabel || "").trim() || detectLinkPlatform(norm).label;
+    setGlobalLinks((prev) => [
+      ...(prev || []),
+      {
+        id: `gl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        label,
+        url: norm,
+        note: (newGlobalLinkNote || "").trim(),
+      },
+    ]);
+    setNewGlobalLinkLabel("");
+    setNewGlobalLinkUrl("");
+    setNewGlobalLinkNote("");
+    showToast(`Link «${label}» gespeichert`, "success");
+  };
+
+  const updateGlobalLink = (id, patch) => {
+    setGlobalLinks((prev) => (prev || []).map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  };
+
+  const removeGlobalLink = (id) => {
+    setGlobalLinks((prev) => (prev || []).filter((l) => l.id !== id));
   };
 
   const requestDeleteStage = (stage) => {
@@ -2233,10 +2732,11 @@ function App() {
     // Option A: Als komplett neuen Tag anlegen
     if (effectiveTargetStageId === "__new__") {
       const maxDay = stages.reduce((m, s) => Math.max(m, Number(s.day) || 0), 0);
+      const nextDay = maxDay + 1;
       const newStage = {
         id: `day-${Date.now()}`,
-        day: maxDay + 1,
-        date: `Tag ${maxDay + 1} (Neu)`,
+        day: nextDay,
+        date: formatStageDateFromIso(addDaysToIso(startDate, nextDay - 1)),
         prefecture: first.prefecture,
         status: "offen",
         title,
@@ -2349,6 +2849,7 @@ function App() {
       "Notizen",
       "Schlechtwetter-Alternative",
       "Google Maps Link",
+      "Weitere Routen-Links (AllTrails etc.)",
     ];
     const rows = [...stages]
       .sort((a, b) => a.day - b.day)
@@ -2379,6 +2880,9 @@ function App() {
           s.notes,
           s.weatherAlt,
           buildStageMapsUrl(s),
+          Array.isArray(s.externalLinks) && s.externalLinks.length > 0
+            ? s.externalLinks.map((l) => `${l.label}: ${l.url}`).join(" | ")
+            : "",
         ]
           .map(csvEscape)
           .join(";");
@@ -2397,11 +2901,13 @@ function App() {
   const handleExportJson = () => {
     const payload = {
       app: "Shikoku 88 Henro – Dark Carbon Studio",
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
+      startDate,
       stages,
       stamps,
       templeNotes,
+      globalLinks,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json;charset=utf-8;",
@@ -2432,7 +2938,16 @@ function App() {
           showToast("Keine gültigen Etappen in dieser Datei gefunden.", "error");
           return;
         }
-        setStages(importedStages.sort((a, b) => (a.day || 0) - (b.day || 0)));
+        const sortedImported = importedStages.sort((a, b) => (a.day || 0) - (b.day || 0));
+        setStages(sortedImported);
+        if (typeof parsed.startDate === "string" && parseIsoDate(parsed.startDate)) {
+          setStartDate(parsed.startDate);
+        } else {
+          setStartDate(inferStartDateFromStages(sortedImported));
+        }
+        if (Array.isArray(parsed.globalLinks)) {
+          setGlobalLinks(parsed.globalLinks);
+        }
         if (parsed.stamps && typeof parsed.stamps === "object") setStamps(parsed.stamps);
         if (parsed.templeNotes && typeof parsed.templeNotes === "object") {
           setTempleNotes(parsed.templeNotes);
@@ -2452,6 +2967,7 @@ function App() {
         "Alle eigenen Änderungen am 28-Tage-Plan werden auf den ursprünglichen Hybrid-Plan zurückgesetzt (dein Stempelbuch bleibt erhalten).",
       confirmLabel: "Zurücksetzen",
       onConfirm: () => {
+        setStartDate(DEFAULT_START_DATE);
         setStages(INITIAL_STAGES);
         setPrefFilter("Alle");
         setStatusFilter("alle");
@@ -2536,14 +3052,48 @@ function App() {
                   <span>{syncBadge.label}</span>
                 </span>
               </div>
-              <p className="text-xs text-[#94a3b8] mt-0.5">
-                16.10. – 12.11.2027 • 28-Tage Hybrid-Plan • Firestore Echtzeit-Sync
-              </p>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94a3b8] mt-0.5">
+                <button
+                  type="button"
+                  onClick={openTripModal}
+                  className="inline-flex items-center gap-1.5 text-[#cbd5e1] hover:text-[#d4a359] underline decoration-dotted underline-offset-4 transition"
+                  title="Startdatum, Enddatum oder Reisedauer anpassen"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#d4a359]" />
+                  <span>{tripDateRange}</span>
+                  <span className="text-[#94a3b8]">({stats.totalDays} Tage)</span>
+                </button>
+                <span className="hidden sm:inline text-white/20">•</span>
+                <span className="hidden sm:inline">Hybrid-Plan • Firestore Echtzeit-Sync</span>
+              </div>
             </div>
           </div>
 
           {/* Globale Datei- & Export-Aktionen */}
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openTripModal}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#d4a359]/15 hover:bg-[#d4a359]/25 border border-[#d4a359]/35 text-xs font-semibold text-[#d4a359] transition"
+              title="Startdatum ändern oder Reise verlängern (Tage hinzufügen)"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Zeitraum</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLinksModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-semibold text-emerald-300 transition"
+              title="Externe Routen- & Link-Sammlung (AllTrails, Komoot, ÖV, …)"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              <span>AllTrails &amp; Links</span>
+              {(globalLinks || []).length > 0 && (
+                <span className="font-mono text-[10px] px-1 rounded bg-black/30 text-emerald-200">
+                  {(globalLinks || []).length}
+                </span>
+              )}
+            </button>
             <button
               type="button"
               onClick={handleExportCsv}
@@ -2721,14 +3271,25 @@ function App() {
                   })}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => openNewStageDrawer()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e5484d] hover:bg-[#d13b40] text-xs font-bold text-white transition"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Neue Etappe</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={openTripModal}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-[#d4a359]/35 text-xs font-semibold text-[#d4a359] transition"
+                    title="Startdatum verschieben oder zusätzliche Tage anhängen"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Zeitraum / + Tage</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openNewStageDrawer()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#e5484d] hover:bg-[#d13b40] text-xs font-bold text-white transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Neue Etappe</span>
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
@@ -3024,6 +3585,26 @@ function App() {
                               {normalizeCustomUrl(stage.customMapsUrl) ? "Maps (Eigene)" : "Maps"}
                             </span>
                           </a>
+                          {(stage.externalLinks || []).map((lnk, idx) => {
+                            const href = normalizeExternalUrl(lnk.url);
+                            if (!href) return null;
+                            return (
+                              <a
+                                key={lnk.id || `${href}-${idx}`}
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition ${getLinkBadgeClasses(
+                                  href,
+                                  lnk.label
+                                )}`}
+                                title={`${lnk.label}: ${href}`}
+                              >
+                                <Link2 className="w-3.5 h-3.5" />
+                                <span>{lnk.label}</span>
+                              </a>
+                            );
+                          })}
                           <button
                             type="button"
                             onClick={() => jumpToTaxiForStage(stage)}
@@ -3143,6 +3724,25 @@ function App() {
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
+                            {(s.externalLinks || []).map((lnk, idx) => {
+                              const href = normalizeExternalUrl(lnk.url);
+                              if (!href) return null;
+                              return (
+                                <a
+                                  key={lnk.id || `${href}-${idx}`}
+                                  href={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`p-1.5 rounded border transition ${getLinkBadgeClasses(
+                                    href,
+                                    lnk.label
+                                  )}`}
+                                  title={`${lnk.label}: ${href}`}
+                                >
+                                  <Link2 className="w-3.5 h-3.5" />
+                                </a>
+                              );
+                            })}
                             <button
                               type="button"
                               onClick={() => jumpToTaxiForStage(s)}
@@ -3743,15 +4343,27 @@ function App() {
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>Übernehmen &amp; Editor</span>
                   </button>
-                  <a
-                    href={routeCalc.mapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-xs font-semibold text-sky-400 transition ml-auto"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    <span>In Google Maps</span>
-                  </a>
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <a
+                      href={routeCalc.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-xs font-semibold text-sky-400 transition"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Google Maps</span>
+                    </a>
+                    <a
+                      href={primaryAllTrailsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-semibold text-emerald-300 transition"
+                      title="Deine hinterlegte AllTrails-Seite öffnen (in «AllTrails & Links» anpassbar)"
+                    >
+                      <Link2 className="w-3.5 h-3.5" />
+                      <span>AllTrails</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4594,7 +5206,24 @@ function App() {
                   />
                 </div>
                 <div className="col-span-2 sm:col-span-1">
-                  <label className="block text-[10px] uppercase text-[#94a3b8] mb-1">Datum</label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-[10px] uppercase text-[#94a3b8]">Datum</label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingStage({
+                          ...editingStage,
+                          date: formatStageDateFromIso(
+                            addDaysToIso(startDate, Math.max(1, Number(editingStage.day) || 1) - 1)
+                          ),
+                        })
+                      }
+                      className="text-[10px] text-[#d4a359] hover:underline"
+                      title="Datum automatisch aus Startdatum + Tag berechnen"
+                    >
+                      Auto
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={editingStage.date}
@@ -5027,6 +5656,124 @@ function App() {
                 </p>
               </div>
 
+              {/* Weitere Wander- & Routen-Links (AllTrails, Komoot, YAMAP, Outdooractive, …) */}
+              <div className="p-3 rounded-xl bg-[#090b0f]/80 border border-emerald-400/20 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-emerald-300 flex items-center gap-1.5">
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Wander- &amp; Routen-Links (AllTrails, Komoot, YAMAP, …)</span>
+                  </label>
+                  <a
+                    href={primaryAllTrailsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300 hover:underline"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    <span>AllTrails öffnen</span>
+                  </a>
+                </div>
+
+                {(editingStage.externalLinks || []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {(editingStage.externalLinks || []).map((lnk, idx) => {
+                      const href = normalizeExternalUrl(lnk.url);
+                      return (
+                        <div
+                          key={lnk.id || `${lnk.url}-${idx}`}
+                          className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.08]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getLinkBadgeClasses(
+                                  href,
+                                  lnk.label
+                                )}`}
+                              >
+                                {lnk.label}
+                              </span>
+                              {href && (
+                                <a
+                                  href={href}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] text-sky-400 hover:underline truncate"
+                                >
+                                  {href}
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingStage({
+                                ...editingStage,
+                                externalLinks: (editingStage.externalLinks || []).filter(
+                                  (_, i) => i !== idx
+                                ),
+                              })
+                            }
+                            className="p-1 rounded text-[#94a3b8] hover:text-[#fca5a5] hover:bg-[#e5484d]/20 shrink-0"
+                            title="Link entfernen"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                  <input
+                    type="text"
+                    value={draftLinkUrl}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraftLinkUrl(val);
+                      if (!draftLinkLabel.trim() && normalizeExternalUrl(val)) {
+                        const detected = detectLinkPlatform(val);
+                        if (detected.label !== "Route") setDraftLinkLabel(detected.label);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && draftLinkUrl.trim()) {
+                        e.preventDefault();
+                        addDraftExternalLink();
+                      }
+                    }}
+                    placeholder="https://www.alltrails.com/explore/map/..."
+                    className="sm:col-span-7 px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.1] focus:border-emerald-400 focus:outline-none text-white"
+                  />
+                  <input
+                    type="text"
+                    value={draftLinkLabel}
+                    onChange={(e) => setDraftLinkLabel(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && draftLinkUrl.trim()) {
+                        e.preventDefault();
+                        addDraftExternalLink();
+                      }
+                    }}
+                    placeholder="Name (z. B. AllTrails)"
+                    className="sm:col-span-3 px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.1] focus:border-emerald-400 focus:outline-none text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={addDraftExternalLink}
+                    className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-bold"
+                  >
+                    + Link
+                  </button>
+                </div>
+                <p className="text-[10px] text-[#64748b]">
+                  Plattform (AllTrails, Komoot, YAMAP, Outdooractive …) wird automatisch erkannt.
+                  Alle Links erscheinen direkt als klickbare Buttons auf der Etappen-Karte.
+                </p>
+              </div>
+
               <div>
                 <label className="block text-[10px] uppercase text-[#94a3b8] mb-1">
                   Logistik &amp; persönliche Notizen
@@ -5179,6 +5926,366 @@ function App() {
       )}
 
       {/* ====================================================================
+          MODAL: REISEZEITRAUM (STARTDATUM, ENDDATUM & TAGE HINZUFÜGEN)
+          ==================================================================== */}
+      {tripModalOpen && (() => {
+        const previewStartOk = Boolean(parseIsoDate(tripDraftStart));
+        const previewEndOk = Boolean(parseIsoDate(tripDraftEnd));
+        const desiredDays =
+          previewStartOk && previewEndOk
+            ? diffDaysBetweenIso(tripDraftStart, tripDraftEnd) + 1
+            : maxStageDay;
+        const extraDaysNeeded = desiredDays > maxStageDay ? desiredDays - maxStageDay : 0;
+        const isShorter = desiredDays < maxStageDay;
+        const previewEndForCurrent = previewStartOk
+          ? addDaysToIso(tripDraftStart, Math.max(0, maxStageDay - 1))
+          : tripEndDate;
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <form
+              onSubmit={applyTripSchedule}
+              className="w-full max-w-lg bg-[#12161f] border border-white/[0.12] rounded-2xl overflow-hidden shadow-2xl"
+            >
+              <div className="px-5 py-4 border-b border-white/[0.08] bg-[#090b0f] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#d4a359]" />
+                  <h3 className="text-sm font-bold text-white">
+                    Reisezeitraum &amp; Tage anpassen
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTripModalOpen(false)}
+                  className="text-[#94a3b8] hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 text-xs max-h-[78vh] overflow-y-auto">
+                {/* Start- & Enddatum */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] uppercase text-[#d4a359] font-bold mb-1">
+                      Startdatum (Tag 1)
+                    </label>
+                    <input
+                      type="date"
+                      value={tripDraftStart}
+                      onChange={(e) => {
+                        const newStart = e.target.value;
+                        setTripDraftStart(newStart);
+                        if (parseIsoDate(newStart)) {
+                          const keepSpan = Math.max(maxStageDay, desiredDays || maxStageDay);
+                          setTripDraftEnd(addDaysToIso(newStart, keepSpan - 1));
+                        }
+                      }}
+                      className="w-full px-3 py-2 rounded-lg bg-[#090b0f] border border-white/[0.14] focus:border-[#d4a359] focus:outline-none text-white font-mono"
+                      required
+                    />
+                    <p className="text-[10px] text-[#94a3b8] mt-1">
+                      Alle bestehenden Tage verschieben sich automatisch mit.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] uppercase text-[#94a3b8] font-bold mb-1">
+                      Ziel-Enddatum (Reise verlängern)
+                    </label>
+                    <input
+                      type="date"
+                      value={tripDraftEnd}
+                      min={tripDraftStart}
+                      onChange={(e) => setTripDraftEnd(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg bg-[#090b0f] border border-white/[0.14] focus:border-[#d4a359] focus:outline-none text-white font-mono"
+                      required
+                    />
+                    <p className="text-[10px] text-[#94a3b8] mt-1">
+                      Aktuell geplant: <strong className="text-white">{stages.length} Tage</strong>{" "}
+                      (bis {formatStageDateFromIso(previewEndForCurrent)})
+                    </p>
+                  </div>
+                </div>
+
+                {/* Live-Vorschau */}
+                <div className="p-3 rounded-xl bg-[#090b0f] border border-white/[0.08] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#94a3b8]">Neuer Zeitraum:</span>
+                    <span className="font-mono font-bold text-white">
+                      {previewStartOk
+                        ? formatTripDateRange(
+                            tripDraftStart,
+                            Math.max(maxStageDay, desiredDays || maxStageDay)
+                          )
+                        : "–"}
+                    </span>
+                  </div>
+                  {extraDaysNeeded > 0 && (
+                    <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                      <div className="text-emerald-300 font-semibold">
+                        +{extraDaysNeeded} neue{extraDaysNeeded === 1 ? "r Tag wird" : " Tage werden"}{" "}
+                        am Ende (ab Tag {maxStageDay + 1}) automatisch angehängt.
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] text-[#94a3b8]">Typ der neuen Tage:</span>
+                        <button
+                          type="button"
+                          onClick={() => setTripExtraDayMode("walk")}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                            tripExtraDayMode === "walk"
+                              ? "bg-[#d4a359] text-[#090b0f] border-[#d4a359]"
+                              : "bg-[#1a202c] text-[#94a3b8] border-white/[0.08]"
+                          }`}
+                        >
+                          Pilgertag (offen)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setTripExtraDayMode("rest")}
+                          className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
+                            tripExtraDayMode === "rest"
+                              ? "bg-sky-400 text-[#090b0f] border-sky-400"
+                              : "bg-[#1a202c] text-[#94a3b8] border-white/[0.08]"
+                          }`}
+                        >
+                          Puffer- / Ruhetag
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {isShorter && (
+                    <div className="pt-2 border-t border-white/[0.06] text-amber-300 text-[11px]">
+                      Hinweis: Es sind aktuell {stages.length} Etappen vorhanden. Beim Speichern
+                      werden keine Etappen gelöscht – überzählige Tage kannst du bei Bedarf im
+                      Etappenplan einzeln entfernen.
+                    </div>
+                  )}
+                </div>
+
+                {/* Schnellaktionen: Tage vorne/hinten einfügen */}
+                <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+                  <div className="text-[10px] uppercase tracking-wider text-[#94a3b8] font-bold">
+                    Schnellaktionen (sofort anwenden)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => appendExtraDays(1, false)}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-white font-semibold transition"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-[#10b981]" />
+                      <span>+ 1 Pilgertag hinten anhängen</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => appendExtraDays(1, true)}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-sky-300 font-semibold transition"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-sky-400" />
+                      <span>+ 1 Ruhe-/Puffertag anhängen</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => prependDayBeforeStart(true)}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-[#d4a359] font-semibold transition"
+                      title="Startet 1 Tag früher und schiebt die bisherigen Etappen auf Tag 2, 3, …"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>+ 1 Tag vor Tag 1 (früher starten)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={renumberAndSyncDates}
+                      className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] border border-white/[0.1] text-[#cbd5e1] font-semibold transition"
+                      title="Nummeriert alle vorhandenen Etappen lückenlos 1 bis N und berechnet die Daten neu"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Tage 1–{stages.length} neu durchnummerieren</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-5 py-3.5 bg-[#090b0f] border-t border-white/[0.08] flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTripModalOpen(false)}
+                  className="px-3.5 py-2 rounded-lg bg-[#1a202c] text-xs font-semibold text-[#cbd5e1]"
+                >
+                  Schliessen
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#e5484d] hover:bg-[#d13b40] text-white text-xs font-bold"
+                >
+                  Zeitraum übernehmen
+                </button>
+              </div>
+            </form>
+          </div>
+        );
+      })()}
+
+      {/* ====================================================================
+          MODAL: GLOBALE ROUTEN- & LINK-SAMMLUNG (ALLTRAILS, KOMOOT, ÖV, …)
+          ==================================================================== */}
+      {linksModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="w-full max-w-xl bg-[#12161f] border border-white/[0.12] rounded-2xl overflow-hidden shadow-2xl">
+            <div className="px-5 py-4 border-b border-white/[0.08] bg-[#090b0f] flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Link2 className="w-4 h-4 text-emerald-300" />
+                <h3 className="text-sm font-bold text-white">
+                  AllTrails &amp; Externe Routen-Sammlung
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLinksModalOpen(false)}
+                className="text-[#94a3b8] hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs max-h-[75vh] overflow-y-auto">
+              <p className="text-[#94a3b8] leading-relaxed">
+                Hinterlege hier deine übergeordneten Seiten (z. B. deine persönliche{" "}
+                <strong className="text-emerald-300">AllTrails-Liste</strong>, Komoot-Collection,
+                YAMAP, JR-Shikoku-Fahrplan oder Hotel-Übersicht). Einzelne Tages-Routen kannst du
+                zusätzlich direkt in jeder Etappe über <strong className="text-white">Bearbeiten</strong>{" "}
+                verknüpfen.
+              </p>
+
+              {/* Bestehende Links */}
+              <div className="space-y-2">
+                {(globalLinks || []).length === 0 ? (
+                  <div className="p-4 rounded-xl bg-[#090b0f] border border-dashed border-white/[0.1] text-center text-[#64748b]">
+                    Noch keine globalen Links hinterlegt.
+                  </div>
+                ) : (
+                  (globalLinks || []).map((lnk) => {
+                    const href = normalizeExternalUrl(lnk.url);
+                    return (
+                      <div
+                        key={lnk.id}
+                        className="p-3 rounded-xl bg-[#090b0f] border border-white/[0.08] space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <input
+                              type="text"
+                              value={lnk.label || ""}
+                              onChange={(e) => updateGlobalLink(lnk.id, { label: e.target.value })}
+                              className="font-bold text-white bg-transparent border-b border-transparent hover:border-white/20 focus:border-[#d4a359] focus:outline-none flex-1 min-w-0 py-0.5"
+                            />
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {href && (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${getLinkBadgeClasses(
+                                  href,
+                                  lnk.label
+                                )}`}
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                                <span>Öffnen</span>
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeGlobalLink(lnk.id)}
+                              className="p-1.5 rounded-lg bg-[#1a202c] hover:bg-[#e5484d]/25 text-[#94a3b8] hover:text-[#fca5a5]"
+                              title="Link entfernen"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        <input
+                          type="text"
+                          value={lnk.url || ""}
+                          onChange={(e) => updateGlobalLink(lnk.id, { url: e.target.value })}
+                          placeholder="https://..."
+                          className="w-full px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.08] focus:border-emerald-400 focus:outline-none text-[11px] text-sky-300 font-mono"
+                        />
+                        {lnk.note && (
+                          <div className="text-[10px] text-[#64748b]">{lnk.note}</div>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Neuen globalen Link hinzufügen */}
+              <form
+                onSubmit={addGlobalLink}
+                className="p-3.5 rounded-xl bg-emerald-500/[0.05] border border-emerald-400/25 space-y-2.5"
+              >
+                <div className="text-[10px] uppercase tracking-wider font-bold text-emerald-300">
+                  Neuen Link hinzufügen
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={newGlobalLinkUrl}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewGlobalLinkUrl(val);
+                      if (!newGlobalLinkLabel.trim() && normalizeExternalUrl(val)) {
+                        const detected = detectLinkPlatform(val);
+                        if (detected.label !== "Route") setNewGlobalLinkLabel(detected.label);
+                      }
+                    }}
+                    placeholder="https://www.alltrails.com/lists/..."
+                    className="px-2.5 py-2 rounded-lg bg-[#090b0f] border border-white/[0.12] focus:border-emerald-400 focus:outline-none text-white"
+                    required
+                  />
+                  <input
+                    type="text"
+                    value={newGlobalLinkLabel}
+                    onChange={(e) => setNewGlobalLinkLabel(e.target.value)}
+                    placeholder="Titel (z. B. AllTrails Shikoku Liste)"
+                    className="px-2.5 py-2 rounded-lg bg-[#090b0f] border border-white/[0.12] focus:border-emerald-400 focus:outline-none text-white"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newGlobalLinkNote}
+                    onChange={(e) => setNewGlobalLinkNote(e.target.value)}
+                    placeholder="Kurze Notiz (optional)..."
+                    className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-white/[0.1] focus:border-emerald-400 focus:outline-none text-white"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090b0f] font-bold shrink-0"
+                  >
+                    + Hinzufügen
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div className="px-5 py-3.5 bg-[#090b0f] border-t border-white/[0.08] flex justify-end">
+              <button
+                type="button"
+                onClick={() => setLinksModalOpen(false)}
+                className="px-4 py-2 rounded-lg bg-[#1a202c] hover:bg-[#232b3b] text-xs font-semibold text-white"
+              >
+                Fertig
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
           MODAL: BESTÄTIGUNG (KEIN NATIVES CONFIRM)
           ==================================================================== */}
       {confirmState && (
@@ -5239,7 +6346,7 @@ function App() {
         <div className="flex justify-between items-end border-b-2 border-slate-800 pb-2 mb-4">
           <div>
             <h1 className="text-lg font-bold">Shikoku 88 Henro – Pilgerplan 2027</h1>
-            <p className="text-xs text-slate-600">16.10. – 12.11.2027 • Hybrid-Plan</p>
+            <p className="text-xs text-slate-600">{tripDateRange} • Hybrid-Plan</p>
           </div>
           <div className="text-xs font-mono font-bold">
             {stats.totalDays} Tage • {formatKm(stats.totalKm)} km zu Fuss
