@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<head><script type='text/javascript' nonce='iHgCpnbspNv/SoMJ8t/hhQ==' src='https://contribution.usercontent.google.com/3z1VEyioL37KCMb8tTlX6ql4837nTzWukWsvmYqA2NWgs7HI2SL9edgjU6kBSwI0qm1DypZYhjOVmi0WRCJKh667tXR5ATBlbKCcxqZDFUgzmoHqskEfF10RPx4pAG0ITV1LZ8zlZzsUWBMCMOYJH3m8ArMumGrHR7-jn9wN1hIbaTY6SG1o_JJH5Uy1geqfAXk_rBETVZxwx5S8Qd0jmcQsD85QDTY9JaOqEPBN_pHX9N2Ll5SecOXs-R86YXwlBttUBJ-7hQ7noXqNy1HNsqd4GBSdtKXIivk3EWqJVGWBFiMiGLOSeODFM9p9uoB290uKoh1G0ILPyi-ucIg6Itv854zshwmGX9o8HN6HbJLKqkZ7DhGWDHWMglPDGK47uflLf5EC40ljB7WM-ieRaUdSqLPEeG2o0k4hGEWF1dMHLFKglbZWSgdr7BItwVlPGIu4nuNJ21SfV-fK7Tnt5G7hGcUnW6tsbJofYQ5WhiGuHtBRIKE7i0hJP8BHYeii4OrH7697vps00PN-q2Ij5N4Ou1M8sP5WOYnJ0Wku6bHir5x7U39Z3eqq93aRllxy8nW_QgL7eWUpFLMzbI8Jyo1WPUK8VX6g3NdEdkdQ-_jprywMk38HJqLj787l_Yt9X2i3FwtLX1TfSHsVTwym-vVgjpfUA5pZHowxrfeSZdLg9jmaIEjXKC4-yD0Nl4RyL4-DKibQVtVSPN8cpGuWtLrZuvAlRzHwIk0moWKrl1el'></script>
+<head><script type='text/javascript' nonce='ZL5drz6QdsPdwL7wiHDQ/Q==' src='https://contribution.usercontent.google.com/JkLRn1szv5jPktD_Th9LUA47s1B-e5_MpTiziKu1IN-VP305YF2It3Pa1u3uu-xl-GpkE-icSXQuSpUTeT08JGz6xPgon7A9x9mBrUkCzM3DPA9pPH71fRWZvSiigYJ_lnieF4gWEYbpt5R129NwtccrcyKTXEHLzbwbwPDApq4rCnAkBbsVsqq1bYcbhMb4SnRJrV5XnirrZl5MX_eX3WyxhOuOns0EkVyI1URL8p1AtZX6k8lg5vCyqniWScKf0NZzVI4TE5f0T3HalVa8mjY7P1NQ7WIrXw3kqt3ssz9KRGGXNAii8FJj_tnfvN9ODwpue_ZBKnS12f8yLM0kldURQ83poSTWvhc3ptmPK_fVA6PzU6RXFBO5DuLEXijcizpd2Ixuk8DvJmZPwhtsiclPvf9XpTqWDXHfWXwxnrh8KXCtNv8aHqGmnfNADC9rA8k2BfSWxfX4pD3OCx0Zq_be7VSAcvKw3JVm6NUEjPtLd5T27V5eJaaQ5PcJIXVqNq5Qi1ZDxu7EBI1yuRQFbwrhD1HIgAd2LfVfoIdnffQO5ykvotziNh4Rwhh-JoING3ho_MY5MIFOwU6jGJyOQ6dGLaQTFDTswwh90ASoY2rPuJbURoIN-Q1YRiDQjJb8WXpwFsupQ-EPUkVuP9XMKQRlpC-vndQKeAveE-e_Im2iz9y_PukQVx0zAxfiXLduIgikEuxP3HpgpdptVJuPSd6aBJKxW-zTW6RAAH3qmwXl'></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090b0f" />
@@ -389,6 +389,47 @@ const DEFAULT_GLOBAL_LINKS = [
 const PREFECTURES = ["Tokushima", "Kochi", "Ehime", "Kagawa"];
 const TRANSPORT_OPTIONS = ["Fuss", "JR-Zug", "Bus", "Taxi", "Seilbahn", "Fähre", "Mietwagen"];
 const DEFAULT_TEMPLE_MIN = 20;
+const DEFAULT_START_TIME = "08:30";
+const NOKYOSHO_OPEN_MIN = 8 * 60; // 08:00 (einheitlich seit April 2024)
+const NOKYOSHO_WARN_MIN = 16 * 60 + 30; // 16:30 Puffer-Warnung
+const NOKYOSHO_CLOSE_MIN = 17 * 60; // 17:00 Stempelschluss
+const TEMPLE_TIME_BADGES = {
+  21: {
+    short: "Seilbahn: letzte Bergfahrt 16:40",
+    detail: "Tairyuji Ropeway (alle 20 Min.): letzte Bergfahrt 16:40 Uhr, Betriebsschluss ca. 17:00 Uhr.",
+    checkPhase: "arrival",
+    warnMin: 16 * 60 + 15,
+    cutoffMin: 16 * 60 + 40,
+  },
+  60: {
+    short: "Shuttlebus: letzter Zustieg 16:00",
+    detail: "Yokomineji Berg-Shuttle (ab 07:15 Uhr): letzter Zustieg um 16:00 Uhr; Stempelbüro bis 17:00 Uhr.",
+    checkPhase: "arrival",
+    warnMin: 15 * 60 + 35,
+    cutoffMin: 16 * 60,
+  },
+  66: {
+    short: "Seilbahn: 07:40–17:20 (Talfahrt)",
+    detail: "Unpenji Ropeway (Okt/Nov, alle 20 Min.): erste Bergfahrt 07:40, letzte Talfahrt 17:20 Uhr.",
+    checkPhase: "departure",
+    warnMin: 16 * 60 + 55,
+    cutoffMin: 17 * 60 + 20,
+  },
+  75: {
+    short: "Kaidan-meguri / Schatzhalle bis 16:30",
+    detail: "Stempelbüro 08:00–17:00; letzter Einlass dunkler Meditationsgang & Schatzhalle um 16:30 Uhr.",
+    checkPhase: "arrival",
+    warnMin: 16 * 60 + 10,
+    cutoffMin: 16 * 60 + 30,
+  },
+  85: {
+    short: "Standseilbahn: 07:30–17:15 (Talfahrt)",
+    detail: "Yakuri Cable Car (alle 15 Min.): Betrieb 07:30–17:15 Uhr (letzte Talfahrt).",
+    checkPhase: "departure",
+    warnMin: 16 * 60 + 50,
+    cutoffMin: 17 * 60 + 15,
+  },
+};
 const BREAK_PRESETS = [
   { label: "Mittagessen", minutes: 45 },
   { label: "Kaffee", minutes: 20 },
@@ -1013,6 +1054,90 @@ function getStageTimeBreakdown(stage) {
   };
 }
 
+function parseTimeToMinutes(timeStr, fallback = 8 * 60 + 30) {
+  if (typeof timeStr !== "string") return fallback;
+  const m = timeStr.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return fallback;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return fallback;
+  return h * 60 + min;
+}
+
+function formatMinutesToClock(totalMinutes) {
+  const m = Math.max(0, Math.round(Number(totalMinutes) || 0));
+  const dayOverflow = Math.floor(m / 1440);
+  const rem = m % 1440;
+  const hh = String(Math.floor(rem / 60)).padStart(2, "0");
+  const mm = String(rem % 60).padStart(2, "0");
+  return dayOverflow > 0 ? `${hh}:${mm} (+${dayOverflow}T)` : `${hh}:${mm}`;
+}
+
+function stepClockTime(timeStr, deltaMin) {
+  const cur = parseTimeToMinutes(timeStr);
+  const next = Math.max(5 * 60, Math.min(16 * 60, cur + deltaMin));
+  const hh = String(Math.floor(next / 60)).padStart(2, "0");
+  const mm = String(next % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function getStageSpecialTimeTemples(stage) {
+  const s = Number(stage.startTemple) || 0;
+  const e = Number(stage.endTemple) || 0;
+  if (stage.status === "ruhetag" || (!s && !e)) return [];
+  const lo = s && e ? Math.min(s, e) : s || e;
+  const hi = s && e ? Math.max(s, e) : s || e;
+  const items = [];
+  for (let id = lo; id <= hi; id++) {
+    if (TEMPLE_TIME_BADGES[id] && TEMPLE_MAP[id]) {
+      items.push({ temple: TEMPLE_MAP[id], badge: TEMPLE_TIME_BADGES[id] });
+    }
+  }
+  return items;
+}
+
+function getStageClockInfo(stage) {
+  const timeInfo = getStageTimeBreakdown(stage);
+  const startTime =
+    typeof stage.startTime === "string" && /^\d{1,2}:\d{2}$/.test(stage.startTime.trim())
+      ? stage.startTime.trim()
+      : DEFAULT_START_TIME;
+  const startMin = parseTimeToMinutes(startTime);
+  const endMin = startMin + timeInfo.totalMin;
+  const s = Number(stage.startTemple) || 0;
+  const e = Number(stage.endTemple) || 0;
+  const lastTempleId = s && e ? Math.max(s, e) : s || e;
+
+  let lastTempleArrivalMin = endMin;
+  if (timeInfo.templeCount > 0 && lastTempleId > 0) {
+    const lastStay =
+      stage.templeDurations && stage.templeDurations[lastTempleId] !== undefined
+        ? Math.max(0, Number(stage.templeDurations[lastTempleId]) || 0)
+        : Math.min(DEFAULT_TEMPLE_MIN, timeInfo.templeMin);
+    const trailingBreakMin = Array.isArray(stage.breaks)
+      ? stage.breaks
+          .filter((b) => Number(b.afterTempleId) === lastTempleId)
+          .reduce((sum, b) => sum + Math.max(0, Number(b.minutes) || 0), 0)
+      : 0;
+    lastTempleArrivalMin = Math.max(startMin, endMin - lastStay - trailingBreakMin);
+  }
+
+  let status = "ok";
+  if (stage.status !== "ruhetag" && timeInfo.templeCount > 0) {
+    if (lastTempleArrivalMin >= NOKYOSHO_CLOSE_MIN) status = "late";
+    else if (lastTempleArrivalMin >= NOKYOSHO_WARN_MIN) status = "tight";
+    else if (startMin < NOKYOSHO_OPEN_MIN) status = "early";
+  }
+
+  return {
+    startTime,
+    startMin,
+    endMin,
+    lastTempleArrivalMin,
+    status,
+  };
+}
+
 function getTempleMapsQuery(temple) {
   return TEMPLE_MAPS_QUERIES[temple.id] || `${temple.kanji} ${temple.prefecture} Japan`;
 }
@@ -1530,6 +1655,7 @@ function App() {
   // ---- Routenplanung (Klickbare VON/NACH-Auswahl, Pausen & Übernahme) ----
   const [routeStart, setRouteStart] = useState(1);
   const [routeEnd, setRouteEnd] = useState(5);
+  const [routeStartTime, setRouteStartTime] = useState(DEFAULT_START_TIME);
   const [routePickPhase, setRoutePickPhase] = useState("start"); // "start" | "end"
   const [routePrefFilter, setRoutePrefFilter] = useState("Alle");
   const [routeSelectorView, setRouteSelectorView] = useState("grid"); // "grid" | "table"
@@ -2081,6 +2207,111 @@ function App() {
     const totalBreakMin = activeBreaks.reduce((sum, b) => sum + b.minutes, 0);
     const totalTripMin = durationMin + totalTransitMin + totalTempleMin + totalBreakMin;
 
+    // Tageszeitplan & 17-Uhr-/Zubringer-Check ab gewählter Startzeit
+    const startMin = parseTimeToMinutes(routeStartTime);
+    let cursorMin = startMin;
+    const templeTimeline = {};
+    const timeAlerts = [];
+
+    list.forEach((t, idx) => {
+      const arrivalMin = cursorMin;
+      const stayMin = templeDurationMap[t.id] ?? DEFAULT_TEMPLE_MIN;
+      const departureMin = arrivalMin + stayMin;
+      let status = "ok";
+
+      if (arrivalMin >= NOKYOSHO_CLOSE_MIN) {
+        status = "late";
+        timeAlerts.push({
+          severity: "late",
+          templeId: t.id,
+          text: `T${t.id} ${t.romaji}: Ankunft ca. ${formatMinutesToClock(
+            arrivalMin
+          )} Uhr – Stempelbüro schliesst um 17:00 Uhr!`,
+        });
+      } else if (arrivalMin >= NOKYOSHO_WARN_MIN) {
+        status = "tight";
+        timeAlerts.push({
+          severity: "tight",
+          templeId: t.id,
+          text: `T${t.id} ${t.romaji}: Ankunft ca. ${formatMinutesToClock(
+            arrivalMin
+          )} Uhr – knapp vor 17:00 Uhr Stempelschluss.`,
+        });
+      } else if (arrivalMin < NOKYOSHO_OPEN_MIN) {
+        status = "early";
+        timeAlerts.push({
+          severity: "early",
+          templeId: t.id,
+          text: `T${t.id} ${t.romaji}: Ankunft ca. ${formatMinutesToClock(
+            arrivalMin
+          )} Uhr – Stempelbüro öffnet erst um 08:00 Uhr.`,
+        });
+      }
+
+      const special = TEMPLE_TIME_BADGES[t.id];
+      if (special) {
+        const refMin = special.checkPhase === "departure" ? departureMin : arrivalMin;
+        const phaseWord = special.checkPhase === "departure" ? "Abfahrt" : "Ankunft";
+        if (refMin > special.cutoffMin) {
+          status = "late";
+          timeAlerts.push({
+            severity: "late",
+            templeId: t.id,
+            text: `T${t.id} ${t.romaji} (${special.short}): ${phaseWord} ca. ${formatMinutesToClock(
+              refMin
+            )} Uhr überschreitet Zeitfenster!`,
+          });
+        } else if (refMin >= special.warnMin) {
+          if (status !== "late") status = "tight";
+          timeAlerts.push({
+            severity: "tight",
+            templeId: t.id,
+            text: `T${t.id} ${t.romaji} (${special.short}): ${phaseWord} ca. ${formatMinutesToClock(
+              refMin
+            )} Uhr – wenig Puffer.`,
+          });
+        }
+      }
+
+      templeTimeline[t.id] = {
+        arrivalMin,
+        departureMin,
+        status,
+      };
+
+      cursorMin = departureMin;
+      const bList = routeBreaks[t.id];
+      if (Array.isArray(bList)) {
+        bList.forEach((b) => {
+          cursorMin += Math.max(5, Number(b.minutes) || 15);
+        });
+      }
+      if (segments[idx]) {
+        cursorMin += segments[idx].activeMin;
+      }
+    });
+
+    const lastTemple = list[list.length - 1];
+    const lastTempleArrivalMin = lastTemple
+      ? templeTimeline[lastTemple.id]?.arrivalMin ?? startMin
+      : startMin;
+    const endTimeMin = startMin + totalTripMin;
+
+    let overallTimeStatus = "ok";
+    if (timeAlerts.some((a) => a.severity === "late")) overallTimeStatus = "late";
+    else if (timeAlerts.some((a) => a.severity === "tight")) overallTimeStatus = "tight";
+    else if (timeAlerts.some((a) => a.severity === "early")) overallTimeStatus = "early";
+
+    // Vorschlag für frühere Startzeit, falls letzte Tempel-Ankunft >= 16:30
+    const durationToLastArrival = Math.max(0, lastTempleArrivalMin - startMin);
+    const suggestedStartMin =
+      lastTempleArrivalMin >= NOKYOSHO_WARN_MIN
+        ? Math.max(
+            6 * 60,
+            Math.floor((16 * 60 + 15 - durationToLastArrival) / 15) * 15
+          )
+        : null;
+
     return {
       list,
       segments,
@@ -2099,10 +2330,18 @@ function App() {
       mountainTemples,
       suggestedTransportMix: Array.from(transportSet),
       mapsUrl: buildGoogleMapsRouteUrl(list),
+      startMin,
+      templeTimeline,
+      lastTempleArrivalMin,
+      endTimeMin,
+      timeAlerts,
+      overallTimeStatus,
+      suggestedStartMin,
     };
   }, [
     routeStart,
     routeEnd,
+    routeStartTime,
     routeSkippedSegments,
     routeSegmentTimeOverrides,
     routeTempleDurations,
@@ -2158,6 +2397,7 @@ function App() {
     setIsNewStageDraft(false);
     setEditingStage({
       ...stage,
+      startTime: stage.startTime || DEFAULT_START_TIME,
       transitTimeMin: timeInfo.transitMin,
       templeTimeMin: timeInfo.templeMin,
       customMapsUrl: stage.customMapsUrl || "",
@@ -2201,6 +2441,7 @@ function App() {
             breaks: [],
             customMapsUrl: "",
             externalLinks: [],
+            startTime: DEFAULT_START_TIME,
             distanceKm: 12.0,
             durationMin: 210,
             transitTimeMin: 0,
@@ -2249,6 +2490,11 @@ function App() {
     const cleaned = {
       ...editingStage,
       day: Math.max(1, Number(editingStage.day) || 1),
+      startTime:
+        typeof editingStage.startTime === "string" &&
+        /^\d{1,2}:\d{2}$/.test(editingStage.startTime.trim())
+          ? editingStage.startTime.trim()
+          : DEFAULT_START_TIME,
       startTemple: Math.max(0, Math.min(88, Number(editingStage.startTemple) || 0)),
       endTemple: Math.max(0, Math.min(88, Number(editingStage.endTemple) || 0)),
       distanceKm: Math.max(0, Number(editingStage.distanceKm) || 0),
@@ -2667,6 +2913,11 @@ function App() {
     setRoutePickPhase("start");
     setRoutePrefFilter(stage.prefecture || "Alle");
     setRouteTargetStageId(stage.id);
+    setRouteStartTime(
+      typeof stage.startTime === "string" && /^\d{1,2}:\d{2}$/.test(stage.startTime.trim())
+        ? stage.startTime.trim()
+        : DEFAULT_START_TIME
+    );
     setRouteWaypoints(Array.isArray(stage.waypoints) ? [...stage.waypoints] : []);
     setRouteTempleDurations(
       stage.templeDurations && typeof stage.templeDurations === "object"
@@ -2742,6 +2993,7 @@ function App() {
         title,
         startTemple: first.id,
         endTemple: last.id,
+        startTime: routeStartTime,
         waypoints: [...routeWaypoints],
         breaks: clonedBreaks,
         distanceKm: routeCalc.distKm,
@@ -2785,6 +3037,7 @@ function App() {
       title,
       startTemple: first.id,
       endTemple: last.id,
+      startTime: routeStartTime,
       waypoints: routeWaypoints.length > 0 ? [...routeWaypoints] : targetStage.waypoints || [],
       breaks: clonedBreaks,
       distanceKm: routeCalc.distKm,
@@ -2816,10 +3069,10 @@ function App() {
       const breakSuffix =
         clonedBreaks.length > 0 ? ` + ${clonedBreaks.length} Pause(n)` : "";
       showToast(
-        `Tag ${updatedStage.day}: ${formatKm(routeCalc.distKm)} km • Gehzeit ${formatDuration(
-          routeCalc.durationMin
-        )} • Gesamt ${formatDuration(routeCalc.totalTripMin)}${breakSuffix}`,
-        "success"
+        `Tag ${updatedStage.day}: Start ${routeStartTime} → Ankunft T${last.id} ca. ${formatMinutesToClock(
+          routeCalc.lastTempleArrivalMin
+        )} (${formatKm(routeCalc.distKm)} km)${breakSuffix}`,
+        routeCalc.overallTimeStatus === "late" ? "error" : "success"
       );
     }
   };
@@ -2834,6 +3087,8 @@ function App() {
       "Etappe",
       "Start-Tempel",
       "Ziel-Tempel",
+      "Startzeit",
+      "Gesch. Ende",
       "Distanz (km)",
       "Reine Gehzeit",
       "Fahrtzeit ÖV/Taxi",
@@ -2855,6 +3110,7 @@ function App() {
       .sort((a, b) => a.day - b.day)
       .map((s) => {
         const tInfo = getStageTimeBreakdown(s);
+        const clk = getStageClockInfo(s);
         return [
           s.day,
           s.date,
@@ -2863,6 +3119,8 @@ function App() {
           s.title,
           s.startTemple || "",
           s.endTemple || "",
+          s.status === "ruhetag" || tInfo.totalMin === 0 ? "" : clk.startTime,
+          s.status === "ruhetag" || tInfo.totalMin === 0 ? "" : formatMinutesToClock(clk.endMin),
           formatKm(s.distanceKm),
           formatDuration(tInfo.walkMin),
           tInfo.transitMin > 0 ? formatDuration(tInfo.transitMin) : "",
@@ -3390,6 +3648,8 @@ function App() {
                   const isDone = stage.status === "erledigt";
                   const mapsUrl = buildStageMapsUrl(stage);
                   const timeInfo = getStageTimeBreakdown(stage);
+                  const clockInfo = getStageClockInfo(stage);
+                  const specialTimeTemples = getStageSpecialTimeTemples(stage);
 
                   return (
                     <article
@@ -3463,6 +3723,27 @@ function App() {
                             <div className="font-bold text-amber-300 mt-0.5">
                               {formatDuration(timeInfo.totalMin)}
                             </div>
+                            {!isRest && timeInfo.totalMin > 0 && (
+                              <div
+                                className={`text-[10px] font-bold mt-0.5 ${
+                                  clockInfo.status === "late"
+                                    ? "text-[#fca5a5]"
+                                    : clockInfo.status === "tight"
+                                    ? "text-amber-300"
+                                    : "text-sky-300"
+                                }`}
+                                title={`Start ${clockInfo.startTime} • Ankunft letzter Tempel ca. ${formatMinutesToClock(
+                                  clockInfo.lastTempleArrivalMin
+                                )} • Ende ca. ${formatMinutesToClock(clockInfo.endMin)}`}
+                              >
+                                {clockInfo.startTime}→{formatMinutesToClock(clockInfo.endMin)}
+                                {clockInfo.status === "late"
+                                  ? " (!)"
+                                  : clockInfo.status === "tight"
+                                  ? " (~)"
+                                  : ""}
+                              </div>
+                            )}
                             {(timeInfo.transitMin > 0 ||
                               timeInfo.templeMin > 0 ||
                               timeInfo.breakMin > 0) && (
@@ -3516,6 +3797,18 @@ function App() {
                               <Coffee className="w-2.5 h-2.5" />
                               <span>
                                 nach T{b.afterTempleId}: {b.label} ({b.minutes}m)
+                              </span>
+                            </span>
+                          ))}
+                          {specialTimeTemples.map(({ temple, badge }) => (
+                            <span
+                              key={`tbadge-${temple.id}`}
+                              title={badge.detail}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-[11px] text-amber-200 font-medium"
+                            >
+                              <Clock className="w-2.5 h-2.5 text-amber-300" />
+                              <span>
+                                T{temple.id}: {badge.short}
                               </span>
                             </span>
                           ))}
@@ -3654,6 +3947,7 @@ function App() {
                   <tbody className="divide-y divide-white/[0.05]">
                     {filteredStages.map((s) => {
                       const tInfo = getStageTimeBreakdown(s);
+                      const clk = getStageClockInfo(s);
                       return (
                       <tr key={s.id} className="hover:bg-white/[0.02]">
                         <td className="py-3 px-3 whitespace-nowrap">
@@ -3695,6 +3989,19 @@ function App() {
                           {tInfo.totalMin > tInfo.walkMin && (
                             <div className="text-amber-300 text-[10px]">
                               Gesamt: {formatDuration(tInfo.totalMin)}
+                            </div>
+                          )}
+                          {s.status !== "ruhetag" && tInfo.totalMin > 0 && (
+                            <div
+                              className={`text-[10px] ${
+                                clk.status === "late"
+                                  ? "text-[#fca5a5] font-bold"
+                                  : clk.status === "tight"
+                                  ? "text-amber-300"
+                                  : "text-sky-300"
+                              }`}
+                            >
+                              {clk.startTime} → {formatMinutesToClock(clk.endMin)}
                             </div>
                           )}
                           <div className="text-[#d4a359] text-[10px]">
@@ -4284,6 +4591,140 @@ function App() {
               </div>
             </div>
 
+            {/* 2b. STARTZEIT-PLANER & 17-UHR-CHECK (NŌKYŌSHO & SEILBAHN/SHUTTLE) */}
+            <div
+              className={`bg-[#12161f] rounded-xl p-4 border space-y-3 transition ${
+                routeCalc.overallTimeStatus === "late"
+                  ? "border-[#e5484d]/60 bg-[#e5484d]/[0.04]"
+                  : routeCalc.overallTimeStatus === "tight"
+                  ? "border-amber-400/50 bg-amber-500/[0.03]"
+                  : "border-white/[0.08]"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Startzeit-Steuerung */}
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                    <Clock className="w-4 h-4 text-[#d4a359]" />
+                    <span>Geplante Startzeit:</span>
+                  </div>
+                  <div className="inline-flex items-center gap-1 bg-[#090b0f] border border-white/[0.12] rounded-lg p-1">
+                    <button
+                      type="button"
+                      onClick={() => setRouteStartTime((prev) => stepClockTime(prev, -15))}
+                      className="px-2 py-1 rounded hover:bg-white/[0.08] text-xs font-mono text-[#cbd5e1]"
+                      title="15 Minuten früher starten"
+                    >
+                      −15m
+                    </button>
+                    <input
+                      type="time"
+                      value={routeStartTime}
+                      onChange={(e) => {
+                        if (e.target.value) setRouteStartTime(e.target.value);
+                      }}
+                      className="bg-transparent text-white font-mono font-bold text-sm px-1.5 py-0.5 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setRouteStartTime((prev) => stepClockTime(prev, 15))}
+                      className="px-2 py-1 rounded hover:bg-white/[0.08] text-xs font-mono text-[#cbd5e1]"
+                      title="15 Minuten später starten"
+                    >
+                      +15m
+                    </button>
+                  </div>
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#090b0f] border border-white/[0.08] text-[10px] font-mono text-[#94a3b8]"
+                    title="Einheitliche Stempelbüro-Öffnungszeiten aller 88 Tempel seit April 2024"
+                  >
+                    Nōkyōsho: 08:00–17:00
+                  </span>
+                </div>
+
+                {/* Live-Auswertung: Ankunft letzter Tempel, Ende & Status-Badge */}
+                <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-white/[0.08]">
+                    <span className="text-[10px] text-[#94a3b8] mr-1.5">
+                      Ankunft T{routeCalc.list[routeCalc.list.length - 1]?.id}:
+                    </span>
+                    <strong
+                      className={
+                        routeCalc.lastTempleArrivalMin >= NOKYOSHO_CLOSE_MIN
+                          ? "text-[#fca5a5]"
+                          : routeCalc.lastTempleArrivalMin >= NOKYOSHO_WARN_MIN
+                          ? "text-amber-300"
+                          : "text-[#34d399]"
+                      }
+                    >
+                      ca. {formatMinutesToClock(routeCalc.lastTempleArrivalMin)}
+                    </strong>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-white/[0.08]">
+                    <span className="text-[10px] text-[#94a3b8] mr-1.5">Ende gesamt:</span>
+                    <strong className="text-white">
+                      ca. {formatMinutesToClock(routeCalc.endTimeMin)}
+                    </strong>
+                  </div>
+
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-sans font-bold border ${
+                      routeCalc.overallTimeStatus === "late"
+                        ? "bg-[#e5484d]/20 text-[#fca5a5] border-[#e5484d]/50"
+                        : routeCalc.overallTimeStatus === "tight"
+                        ? "bg-amber-500/20 text-amber-200 border-amber-400/50"
+                        : routeCalc.overallTimeStatus === "early"
+                        ? "bg-sky-500/15 text-sky-300 border-sky-400/40"
+                        : "bg-[#10b981]/15 text-[#34d399] border-[#10b981]/40"
+                    }`}
+                  >
+                    {routeCalc.overallTimeStatus === "late"
+                      ? "✕ 17-Uhr / Sperrzeit überschritten"
+                      : routeCalc.overallTimeStatus === "tight"
+                      ? "⚠ Knapp vor Schluss"
+                      : routeCalc.overallTimeStatus === "early"
+                      ? "ℹ Start vor 08:00 (Öffnung)"
+                      : "✓ Realistisch vor 17:00"}
+                  </span>
+
+                  {routeCalc.suggestedStartMin !== null &&
+                    routeCalc.suggestedStartMin < routeCalc.startMin && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRouteStartTime(formatMinutesToClock(routeCalc.suggestedStartMin))
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-[#d4a359]/20 hover:bg-[#d4a359]/30 border border-[#d4a359]/50 text-[#d4a359] text-[11px] font-sans font-semibold transition"
+                        title="Startzeit automatisch vorverlegen, damit der letzte Tempel ca. 16:15 Uhr erreicht wird"
+                      >
+                        Start auf {formatMinutesToClock(routeCalc.suggestedStartMin)} setzen
+                      </button>
+                    )}
+                </div>
+              </div>
+
+              {/* Detail-Warnungen für 17:00 Uhr & Seilbahn/Shuttle-Sperrzeiten */}
+              {routeCalc.timeAlerts.length > 0 && (
+                <div className="space-y-1.5 pt-2 border-t border-white/[0.07]">
+                  {routeCalc.timeAlerts.map((al, i) => (
+                    <div
+                      key={`${al.templeId}-${i}`}
+                      className={`flex items-start gap-2 px-3 py-1.5 rounded-lg text-xs border ${
+                        al.severity === "late"
+                          ? "bg-[#e5484d]/15 border-[#e5484d]/40 text-[#fca5a5]"
+                          : al.severity === "tight"
+                          ? "bg-amber-500/10 border-amber-400/35 text-amber-200"
+                          : "bg-sky-500/10 border-sky-400/30 text-sky-200"
+                      }`}
+                    >
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{al.text}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* ÜBERNAHME-PANEL: SPEZIFISCHEN TAG AUSWÄHLEN & ÜBERNEHMEN */}
             <div className="bg-[#12161f] border-2 border-[#d4a359]/40 rounded-xl p-4 space-y-3 shadow-[0_0_28px_rgba(212,163,89,0.08)]">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -4436,6 +4877,8 @@ function App() {
                       ? routeCalc.templeDurationMap[t.id]
                       : DEFAULT_TEMPLE_MIN;
                   const isCustomStay = templeStayMin !== DEFAULT_TEMPLE_MIN;
+                  const slot = routeCalc.templeTimeline[t.id];
+                  const timeBadge = TEMPLE_TIME_BADGES[t.id];
 
                   return (
                     <div key={t.id} className="px-4 py-3 space-y-2.5 hover:bg-white/[0.02]">
@@ -4461,12 +4904,37 @@ function App() {
                                   Bergtempel
                                 </span>
                               )}
+                              {timeBadge && (
+                                <span
+                                  title={timeBadge.detail}
+                                  className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40"
+                                >
+                                  <Clock className="w-2.5 h-2.5 text-amber-300" />
+                                  <span>{timeBadge.short}</span>
+                                </span>
+                              )}
                             </div>
                             {t.tip && <p className="text-xs text-[#d4a359] mt-0.5">{t.tip}</p>}
                           </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 font-mono text-xs tabular-nums">
+                          {slot && (
+                            <span
+                              title="Geschätzte Ankunfts- und Abfahrtszeit (Nōkyōsho 08:00–17:00)"
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-bold ${
+                                slot.status === "late"
+                                  ? "bg-[#e5484d]/20 text-[#fca5a5] border-[#e5484d]/50"
+                                  : slot.status === "tight"
+                                  ? "bg-amber-500/15 text-amber-200 border-amber-400/45"
+                                  : slot.status === "early"
+                                  ? "bg-sky-500/15 text-sky-300 border-sky-400/35"
+                                  : "bg-[#090b0f] text-[#cbd5e1] border-white/[0.09]"
+                              }`}
+                            >
+                              {formatMinutesToClock(slot.arrivalMin)}–{formatMinutesToClock(slot.departureMin)}
+                            </span>
+                          )}
                           <span className="text-[#94a3b8] mr-1">{t.elevation} m</span>
 
                           {/* Anpassbares Tempel-Zeitfenster (Standard 20 Min.) */}
@@ -4828,9 +5296,18 @@ function App() {
                     festzuhalten.
                   </p>
                 </div>
-                <div className="font-mono text-sm font-bold text-[#e5484d] bg-[#e5484d]/10 border border-[#e5484d]/30 px-3 py-1.5 rounded-lg">
-                  {stats.stampedCount} / 88 gestempelt (
-                  {Math.round((stats.stampedCount / 88) * 100)}%)
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-white/[0.1] text-[#cbd5e1]"
+                    title="Einheitliche Stempelbüro-Öffnungszeiten seit April 2024; Sonderzeiten bei Seilbahnen/Shuttle sind direkt am Tempel markiert"
+                  >
+                    <Clock className="w-3.5 h-3.5 text-[#d4a359]" />
+                    <span>Nōkyōsho: 08:00–17:00</span>
+                  </span>
+                  <div className="font-mono text-sm font-bold text-[#e5484d] bg-[#e5484d]/10 border border-[#e5484d]/30 px-3 py-1.5 rounded-lg">
+                    {stats.stampedCount} / 88 gestempelt (
+                    {Math.round((stats.stampedCount / 88) * 100)}%)
+                  </div>
                 </div>
               </div>
 
@@ -4934,6 +5411,16 @@ function App() {
                         <span className="text-[8px] mt-0.5">{stamped ? "OK" : "OFFEN"}</span>
                       </button>
                     </div>
+
+                    {TEMPLE_TIME_BADGES[t.id] && (
+                      <div
+                        title={TEMPLE_TIME_BADGES[t.id].detail}
+                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/15 border border-amber-400/35 text-[10px] font-semibold text-amber-200"
+                      >
+                        <Clock className="w-3 h-3 text-amber-300 shrink-0" />
+                        <span>{TEMPLE_TIME_BADGES[t.id].short}</span>
+                      </div>
+                    )}
 
                     {t.tip && <p className="text-[11px] text-[#94a3b8]">{t.tip}</p>}
 
@@ -5401,13 +5888,52 @@ function App() {
                 </div>
               </div>
 
-              <div className="px-3 py-2 rounded-lg bg-[#090b0f] border border-white/[0.07] flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                <span className="text-[#94a3b8]">
-                  Berechnete Gesamtzeit (Gehzeit + Fahrt + Tempel + Pausen):
-                </span>
-                <span className="font-bold text-amber-300">
-                  {formatDuration(getStageTimeBreakdown(editingStage).totalMin)}
-                </span>
+              <div className="p-3 rounded-lg bg-[#090b0f] border border-white/[0.08] space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <label className="text-[10px] uppercase text-[#d4a359] font-bold flex items-center gap-1">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>Startzeit</span>
+                    </label>
+                    <input
+                      type="time"
+                      value={editingStage.startTime || DEFAULT_START_TIME}
+                      onChange={(e) =>
+                        setEditingStage({
+                          ...editingStage,
+                          startTime: e.target.value || DEFAULT_START_TIME,
+                        })
+                      }
+                      className="px-2 py-1 rounded bg-[#12161f] border border-white/[0.12] text-white font-mono font-bold text-xs focus:border-[#d4a359] focus:outline-none"
+                    />
+                  </div>
+                  <div className="font-mono text-[11px] flex flex-wrap items-center gap-2">
+                    <span className="text-[#94a3b8]">
+                      Gesamt:{" "}
+                      <strong className="text-amber-300">
+                        {formatDuration(getStageTimeBreakdown(editingStage).totalMin)}
+                      </strong>
+                    </span>
+                    {editingStage.status !== "ruhetag" &&
+                      getStageTimeBreakdown(editingStage).totalMin > 0 && (() => {
+                        const clk = getStageClockInfo(editingStage);
+                        return (
+                          <span
+                            className={`px-2 py-0.5 rounded border font-bold ${
+                              clk.status === "late"
+                                ? "bg-[#e5484d]/20 text-[#fca5a5] border-[#e5484d]/40"
+                                : clk.status === "tight"
+                                ? "bg-amber-500/15 text-amber-200 border-amber-400/40"
+                                : "bg-[#10b981]/15 text-[#34d399] border-[#10b981]/35"
+                            }`}
+                          >
+                            {clk.startTime} → {formatMinutesToClock(clk.endMin)} (Ank. letzter T ca.{" "}
+                            {formatMinutesToClock(clk.lastTempleArrivalMin)})
+                          </span>
+                        );
+                      })()}
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -6368,6 +6894,7 @@ function App() {
               .sort((a, b) => a.day - b.day)
               .map((s) => {
                 const tInfo = getStageTimeBreakdown(s);
+                const clk = getStageClockInfo(s);
                 return (
                 <tr key={s.id} className={s.status === "ruhetag" ? "bg-slate-50" : ""}>
                   <td className="border border-slate-300 p-1.5 whitespace-nowrap">
@@ -6392,6 +6919,12 @@ function App() {
                     )}
                     <br />
                     Gesamt: {formatDuration(tInfo.totalMin)}
+                    {s.status !== "ruhetag" && tInfo.totalMin > 0 && (
+                      <>
+                        <br />
+                        {clk.startTime}–{formatMinutesToClock(clk.endMin)}
+                      </>
+                    )}
                     <br />+{s.ascHm} / -{s.descHm}m
                   </td>
                   <td className="border border-slate-300 p-1.5">
