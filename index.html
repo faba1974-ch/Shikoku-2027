@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
-<head><script type='text/javascript' nonce='ZL5drz6QdsPdwL7wiHDQ/Q==' src='https://contribution.usercontent.google.com/JkLRn1szv5jPktD_Th9LUA47s1B-e5_MpTiziKu1IN-VP305YF2It3Pa1u3uu-xl-GpkE-icSXQuSpUTeT08JGz6xPgon7A9x9mBrUkCzM3DPA9pPH71fRWZvSiigYJ_lnieF4gWEYbpt5R129NwtccrcyKTXEHLzbwbwPDApq4rCnAkBbsVsqq1bYcbhMb4SnRJrV5XnirrZl5MX_eX3WyxhOuOns0EkVyI1URL8p1AtZX6k8lg5vCyqniWScKf0NZzVI4TE5f0T3HalVa8mjY7P1NQ7WIrXw3kqt3ssz9KRGGXNAii8FJj_tnfvN9ODwpue_ZBKnS12f8yLM0kldURQ83poSTWvhc3ptmPK_fVA6PzU6RXFBO5DuLEXijcizpd2Ixuk8DvJmZPwhtsiclPvf9XpTqWDXHfWXwxnrh8KXCtNv8aHqGmnfNADC9rA8k2BfSWxfX4pD3OCx0Zq_be7VSAcvKw3JVm6NUEjPtLd5T27V5eJaaQ5PcJIXVqNq5Qi1ZDxu7EBI1yuRQFbwrhD1HIgAd2LfVfoIdnffQO5ykvotziNh4Rwhh-JoING3ho_MY5MIFOwU6jGJyOQ6dGLaQTFDTswwh90ASoY2rPuJbURoIN-Q1YRiDQjJb8WXpwFsupQ-EPUkVuP9XMKQRlpC-vndQKeAveE-e_Im2iz9y_PukQVx0zAxfiXLduIgikEuxP3HpgpdptVJuPSd6aBJKxW-zTW6RAAH3qmwXl'></script>
+<head><script type='text/javascript' nonce='l4HFRKPODlHkeOw4vwyXng==' src='https://contribution.usercontent.google.com/grnRjoO9l5gkeDdVWZSgrH5PgoVumznp2JWVO6mN0T_fmga-r2xMNTqW-hFSqme81FPescyDvtleSdIhFGLoZr9AOv8Y4DrcC8aP4W6GqXm0xjK5yT56FJVWi6pMbq9MtZlaK0YWz8vJp9PVSvmKhzqm90lsv2XnQdz27qZ0S_jOl5dtJkUCa72SC6QqXLlRrXpmaxq-z3PybsBJPq2NMEBN2b8mrkqh9zp0lASSrCSX7ob1q7jYSmaNQI_y0NVT5phKDckUXkM1AeuCjOQaK5ySSw06u1yNcMS_3PXWFWvuSXq2fRaDIGwj0RirHGCqHCZ5DIB-zZUPUUarzRwywbaHBRkdyyOWr17Sy8RG43rFsKVsKN5kMrFWVbX8o0PL5GfEGT-8kAueLVJeWn19TDzBOEQacrwq8sBHgMI6owJ7X0_2KWPlMP7OAfq-Yi73eQeRV6cBti3VhqKrqaHLVVZD8bAO-kRtkFYpT2j_iCI8B5kPU8Stw6Ib6HiJuDBEm6g7ecJ2LKvB0Kgu2ZGSkTZi5jj0nKVdzcRXJw_uP9F46IQLAdo5fQaWEr1Eir68eftXsVd9RmdS-zsnevsYjunOjmGchQgCpeXvFZpqEurAYJPw2BdAuEf0P2hOjz143_MEN87wKxJ03ruq4opvrgmJjOBQoAPCuNPaH9XF81XTtFKRT-0WzKWlWHSARVLHwRKgl_gm-nGk8EsJPw2XlLQQ3e8R831_2qqhroWmNtLu'></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#090b0f" />
@@ -1026,6 +1026,38 @@ function estimateSegmentTimes(from, to, distKm, ascHm, descHm) {
   };
 }
 
+function estimateWalkMinutes(distKm, ascHm, descHm) {
+  const d = Math.max(0, Number(distKm) || 0);
+  const a = Math.max(0, Number(ascHm) || 0);
+  const desc = Math.max(0, Number(descHm) || 0);
+  if (d === 0 && a === 0 && desc === 0) return 0;
+  return Math.max(5, Math.round((d * 15 + a / 10 + desc / 20) / 5) * 5);
+}
+
+function formatTransportLegLabel(mode) {
+  if (mode === "Taxi") return "Auto/Taxi";
+  return mode || "Fuss";
+}
+
+function buildDefaultKombiLegs(segDist, roundedAsc, roundedDesc, est) {
+  const transitMin = Math.max(10, Math.round(((est?.Taxi || 20) * 0.55) / 5) * 5);
+  const defaultWalkDist =
+    segDist > 0
+      ? Math.round(Math.max(0.5, Math.min(segDist * 0.35, 3.5)) * 10) / 10
+      : 1.0;
+  const defaultWalkMin = estimateWalkMinutes(defaultWalkDist, roundedAsc, roundedDesc) || 60;
+  return [
+    { mode: "Taxi", minutes: transitMin, distKm: 0, ascHm: 0, descHm: 0 },
+    {
+      mode: "Fuss",
+      minutes: defaultWalkMin,
+      distKm: defaultWalkDist,
+      ascHm: roundedAsc,
+      descHm: roundedDesc,
+    },
+  ];
+}
+
 function getStageTimeBreakdown(stage) {
   const walkMin = Math.max(0, Math.round(Number(stage.durationMin) || 0));
   const transitMin = Math.max(0, Math.round(Number(stage.transitTimeMin) || 0));
@@ -1660,8 +1692,10 @@ function App() {
   const [routePrefFilter, setRoutePrefFilter] = useState("Alle");
   const [routeSelectorView, setRouteSelectorView] = useState("grid"); // "grid" | "table"
   const [routeSearch, setRouteSearch] = useState("");
-  const [routeSkippedSegments, setRouteSkippedSegments] = useState({}); // { [fromTempleId]: "ÖV" | "Taxi" | "Seilbahn" }
+  const [routeSkippedSegments, setRouteSkippedSegments] = useState({}); // { [fromTempleId]: "ÖV" | "Taxi" | "Seilbahn" | "Kombi" }
   const [routeSegmentTimeOverrides, setRouteSegmentTimeOverrides] = useState({}); // { [`${fromId}-${mode}`]: minutes }
+  const [routeSegmentCustom, setRouteSegmentCustom] = useState({}); // { [fromTempleId]: { walkDistKm?, walkAscHm?, walkDescHm?, walkMin?, legs?: [leg1, leg2] } }
+  const [openSegmentEditorId, setOpenSegmentEditorId] = useState(null);
   const [routeTempleDurations, setRouteTempleDurations] = useState({}); // { [templeId]: minutes } (Standard: 20 Min.)
   const [routeBreaks, setRouteBreaks] = useState({}); // { [templeId]: [{ id, label, minutes }] }
   const [openBreakPickerId, setOpenBreakPickerId] = useState(null);
@@ -2108,7 +2142,7 @@ function App() {
     for (let i = 0; i < list.length - 1; i++) {
       const from = list[i];
       const to = list[i + 1];
-      const segDist = from.distNext;
+      const defaultDistKm = Math.round((Number(from.distNext) || 0) * 10) / 10;
       const diff = to.elevation - from.elevation;
       let segAsc = diff > 0 ? diff : 0;
       let segDesc = diff < 0 ? Math.abs(diff) : 0;
@@ -2116,21 +2150,76 @@ function App() {
         segAsc += 40;
         segDesc += 40;
       }
-      const roundedAsc = Math.round(segAsc);
-      const roundedDesc = Math.round(segDesc);
-      const est = estimateSegmentTimes(from, to, segDist, roundedAsc, roundedDesc);
+      const defaultAscHm = Math.round(segAsc);
+      const defaultDescHm = Math.round(segDesc);
+      const est = estimateSegmentTimes(from, to, defaultDistKm, defaultAscHm, defaultDescHm);
       const bypassMode = routeSkippedSegments[from.id] || null;
-      const overrideKey = bypassMode ? `${from.id}-${bypassMode}` : null;
-      const modeMin = bypassMode
-        ? routeSegmentTimeOverrides[overrideKey] !== undefined
-          ? Math.max(5, Number(routeSegmentTimeOverrides[overrideKey]) || 5)
-          : est[bypassMode]
-        : est.walkMin;
+      const custom = routeSegmentCustom[from.id] || null;
 
-      rawDistKm += segDist;
+      let segWalkDist = 0;
+      let segWalkAsc = 0;
+      let segWalkDesc = 0;
+      let segWalkMin = 0;
+      let segTransitMin = 0;
+      let activeMin = 0;
+      let defaultModeMin = est.walkMin;
+      let kombiLegs = null;
+      let hasCustomWalk = false;
 
-      if (bypassMode) {
-        bypassedDistKm += segDist;
+      if (bypassMode === "Kombi") {
+        const rawLegs =
+          Array.isArray(custom?.legs) && custom.legs.length === 2
+            ? custom.legs
+            : buildDefaultKombiLegs(defaultDistKm, defaultAscHm, defaultDescHm, est);
+
+        kombiLegs = rawLegs.map((leg) => {
+          const mode = leg?.mode || "Fuss";
+          const minutes = Math.max(0, Math.round(Number(leg?.minutes) || 0));
+          const distKm = Math.max(0, Math.round((Number(leg?.distKm) || 0) * 10) / 10);
+          const legAsc = Math.max(0, Math.round(Number(leg?.ascHm) || 0));
+          const legDesc = Math.max(0, Math.round(Number(leg?.descHm) || 0));
+          return { mode, minutes, distKm, ascHm: legAsc, descHm: legDesc };
+        });
+
+        kombiLegs.forEach((leg) => {
+          if (leg.mode === "Fuss") {
+            segWalkDist += leg.distKm;
+            segWalkAsc += leg.ascHm;
+            segWalkDesc += leg.descHm;
+            segWalkMin += leg.minutes;
+            transportSet.add("Fuss");
+          } else {
+            segTransitMin += leg.minutes;
+            if (leg.mode === "ÖV") {
+              transportSet.add("JR-Zug");
+              transportSet.add("Bus");
+            } else {
+              transportSet.add(leg.mode);
+            }
+          }
+        });
+
+        segWalkDist = Math.round(segWalkDist * 10) / 10;
+        activeMin = segWalkMin + segTransitMin;
+        walkDistKm += segWalkDist;
+        bypassedDistKm += Math.max(0, defaultDistKm - segWalkDist);
+        rawDistKm += Math.max(defaultDistKm, segWalkDist);
+        ascHm += segWalkAsc;
+        descHm += segWalkDesc;
+        totalWalkMin += segWalkMin;
+        totalTransitMin += segTransitMin;
+      } else if (bypassMode) {
+        const overrideKey = `${from.id}-${bypassMode}`;
+        defaultModeMin = est[bypassMode];
+        const modeMin =
+          routeSegmentTimeOverrides[overrideKey] !== undefined
+            ? Math.max(5, Number(routeSegmentTimeOverrides[overrideKey]) || 5)
+            : defaultModeMin;
+
+        segTransitMin = modeMin;
+        activeMin = modeMin;
+        rawDistKm += defaultDistKm;
+        bypassedDistKm += defaultDistKm;
         totalTransitMin += modeMin;
         if (bypassMode === "ÖV") {
           transportSet.add("JR-Zug");
@@ -2139,23 +2228,56 @@ function App() {
           transportSet.add(bypassMode);
         }
       } else {
-        walkDistKm += segDist;
-        ascHm += roundedAsc;
-        descHm += roundedDesc;
-        totalWalkMin += est.walkMin;
+        segWalkDist =
+          custom && custom.walkDistKm !== undefined
+            ? Math.max(0, Math.round((Number(custom.walkDistKm) || 0) * 10) / 10)
+            : defaultDistKm;
+        segWalkAsc =
+          custom && custom.walkAscHm !== undefined
+            ? Math.max(0, Math.round(Number(custom.walkAscHm) || 0))
+            : defaultAscHm;
+        segWalkDesc =
+          custom && custom.walkDescHm !== undefined
+            ? Math.max(0, Math.round(Number(custom.walkDescHm) || 0))
+            : defaultDescHm;
+        segWalkMin =
+          custom && custom.walkMin !== undefined
+            ? Math.max(0, Math.round(Number(custom.walkMin) || 0))
+            : est.walkMin;
+        hasCustomWalk = Boolean(
+          custom &&
+            (custom.walkDistKm !== undefined ||
+              custom.walkAscHm !== undefined ||
+              custom.walkDescHm !== undefined ||
+              custom.walkMin !== undefined)
+        );
+
+        activeMin = segWalkMin;
+        rawDistKm += segWalkDist;
+        walkDistKm += segWalkDist;
+        ascHm += segWalkAsc;
+        descHm += segWalkDesc;
+        totalWalkMin += segWalkMin;
         transportSet.add("Fuss");
       }
 
       segments.push({
         from,
         to,
-        distKm: Math.round(segDist * 10) / 10,
-        ascHm: roundedAsc,
-        descHm: roundedDesc,
+        defaultDistKm,
+        defaultAscHm,
+        defaultDescHm,
+        defaultWalkMin: est.walkMin,
+        distKm: bypassMode && bypassMode !== "Kombi" ? defaultDistKm : segWalkDist,
+        ascHm: bypassMode && bypassMode !== "Kombi" ? defaultAscHm : segWalkAsc,
+        descHm: bypassMode && bypassMode !== "Kombi" ? defaultDescHm : segWalkDesc,
         bypassMode,
-        walkMin: est.walkMin,
-        activeMin: modeMin,
-        defaultModeMin: bypassMode ? est[bypassMode] : est.walkMin,
+        walkMin: bypassMode && bypassMode !== "Kombi" ? est.walkMin : segWalkMin,
+        transitMin: segTransitMin,
+        activeMin,
+        defaultModeMin,
+        kombiLegs,
+        hasCustomWalk,
         transitTimes: {
           "ÖV": est["ÖV"],
           Taxi: est.Taxi,
@@ -2344,6 +2466,7 @@ function App() {
     routeStartTime,
     routeSkippedSegments,
     routeSegmentTimeOverrides,
+    routeSegmentCustom,
     routeTempleDurations,
     routeBreaks,
   ]);
@@ -2810,6 +2933,8 @@ function App() {
       setRouteEnd(templeId);
       setRouteSkippedSegments({});
       setRouteSegmentTimeOverrides({});
+      setRouteSegmentCustom({});
+      setOpenSegmentEditorId(null);
       setRoutePickPhase("end");
     } else {
       const lo = Math.min(routeStart, templeId);
@@ -2818,6 +2943,8 @@ function App() {
       setRouteEnd(hi);
       setRouteSkippedSegments({});
       setRouteSegmentTimeOverrides({});
+      setRouteSegmentCustom({});
+      setOpenSegmentEditorId(null);
       setRoutePickPhase("start");
     }
   };
@@ -2825,6 +2952,8 @@ function App() {
   const setRouteTempleExplicit = (templeId, role) => {
     setRouteSkippedSegments({});
     setRouteSegmentTimeOverrides({});
+    setRouteSegmentCustom({});
+    setOpenSegmentEditorId(null);
     if (role === "start") {
       setRouteStart(templeId);
       if (templeId > routeEnd) setRouteEnd(templeId);
@@ -2840,13 +2969,38 @@ function App() {
     }
   };
 
-  const setSegmentBypassMode = (fromTempleId, mode) => {
+  const setSegmentBypassMode = (seg, mode) => {
+    const fromTempleId = seg.from.id;
     setRouteSkippedSegments((prev) => {
       const copy = { ...prev };
       if (!mode) delete copy[fromTempleId];
       else copy[fromTempleId] = mode;
       return copy;
     });
+
+    if (mode === "Kombi") {
+      setRouteSegmentCustom((prev) => {
+        const existing = prev[fromTempleId];
+        if (existing && Array.isArray(existing.legs) && existing.legs.length === 2) {
+          return prev;
+        }
+        return {
+          ...prev,
+          [fromTempleId]: {
+            ...(existing || {}),
+            legs: buildDefaultKombiLegs(
+              seg.defaultDistKm,
+              seg.defaultAscHm,
+              seg.defaultDescHm,
+              seg.transitTimes
+            ),
+          },
+        };
+      });
+      setOpenSegmentEditorId(fromTempleId);
+    } else if (mode !== null && openSegmentEditorId === fromTempleId) {
+      setOpenSegmentEditorId(null);
+    }
   };
 
   const stepSegmentTimeOverride = (fromTempleId, mode, defaultMin, delta) => {
@@ -2855,6 +3009,96 @@ function App() {
       const cur = prev[key] !== undefined ? Number(prev[key]) : defaultMin;
       const next = Math.max(5, Math.min(360, cur + delta));
       return { ...prev, [key]: next };
+    });
+  };
+
+  const updateWalkSegmentCustom = (fromTempleId, patch) => {
+    setRouteSegmentCustom((prev) => ({
+      ...prev,
+      [fromTempleId]: {
+        ...(prev[fromTempleId] || {}),
+        ...patch,
+      },
+    }));
+  };
+
+  const stepWalkSegmentMinutes = (seg, delta) => {
+    const next = Math.max(5, Math.min(600, (Number(seg.walkMin) || 0) + delta));
+    updateWalkSegmentCustom(seg.from.id, { walkMin: next });
+  };
+
+  const resetWalkSegmentCustom = (fromTempleId) => {
+    setRouteSegmentCustom((prev) => {
+      const existing = prev[fromTempleId];
+      if (!existing) return prev;
+      const copy = { ...prev };
+      if (Array.isArray(existing.legs) && existing.legs.length === 2) {
+        copy[fromTempleId] = { legs: existing.legs };
+      } else {
+        delete copy[fromTempleId];
+      }
+      return copy;
+    });
+  };
+
+  const updateKombiLeg = (seg, legIdx, patch) => {
+    const fromTempleId = seg.from.id;
+    setRouteSegmentCustom((prev) => {
+      const existing = prev[fromTempleId] || {};
+      const baseLegs =
+        Array.isArray(existing.legs) && existing.legs.length === 2
+          ? existing.legs.map((l) => ({ ...l }))
+          : buildDefaultKombiLegs(
+              seg.defaultDistKm,
+              seg.defaultAscHm,
+              seg.defaultDescHm,
+              seg.transitTimes
+            );
+      const prevLeg = baseLegs[legIdx] || { mode: "Fuss", minutes: 30, distKm: 2, ascHm: 0, descHm: 0 };
+      const updatedLeg = { ...prevLeg, ...patch };
+
+      if (patch.mode === "Fuss" && prevLeg.mode !== "Fuss" && !updatedLeg.distKm) {
+        const d = Math.round(Math.max(0.5, Math.min(seg.defaultDistKm * 0.35, 3.0)) * 10) / 10;
+        updatedLeg.distKm = d;
+        updatedLeg.ascHm = seg.defaultAscHm;
+        updatedLeg.descHm = seg.defaultDescHm;
+        updatedLeg.minutes = estimateWalkMinutes(d, seg.defaultAscHm, seg.defaultDescHm) || 45;
+      } else if (patch.mode && patch.mode !== "Fuss" && prevLeg.mode === "Fuss") {
+        const estMin = seg.transitTimes?.[patch.mode] || 20;
+        updatedLeg.minutes = Math.max(5, Math.round((estMin * 0.55) / 5) * 5);
+      }
+
+      baseLegs[legIdx] = updatedLeg;
+      return {
+        ...prev,
+        [fromTempleId]: {
+          ...existing,
+          legs: baseLegs,
+        },
+      };
+    });
+  };
+
+  const swapKombiLegs = (seg) => {
+    const fromTempleId = seg.from.id;
+    setRouteSegmentCustom((prev) => {
+      const existing = prev[fromTempleId] || {};
+      const baseLegs =
+        Array.isArray(existing.legs) && existing.legs.length === 2
+          ? existing.legs.map((l) => ({ ...l }))
+          : buildDefaultKombiLegs(
+              seg.defaultDistKm,
+              seg.defaultAscHm,
+              seg.defaultDescHm,
+              seg.transitTimes
+            );
+      return {
+        ...prev,
+        [fromTempleId]: {
+          ...existing,
+          legs: [baseLegs[1], baseLegs[0]],
+        },
+      };
     });
   };
 
@@ -2950,6 +3194,12 @@ function App() {
         ? { ...stage.segmentTimeOverrides }
         : {}
     );
+    setRouteSegmentCustom(
+      stage.segmentCustom && typeof stage.segmentCustom === "object"
+        ? JSON.parse(JSON.stringify(stage.segmentCustom))
+        : {}
+    );
+    setOpenSegmentEditorId(null);
     setActiveTab("routen");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -3003,6 +3253,7 @@ function App() {
         templeDurations: { ...routeCalc.templeDurationMap },
         skippedSegments: { ...routeSkippedSegments },
         segmentTimeOverrides: { ...routeSegmentTimeOverrides },
+        segmentCustom: JSON.parse(JSON.stringify(routeSegmentCustom)),
         ascHm: routeCalc.ascHm,
         descHm: routeCalc.descHm,
         transportMix,
@@ -3047,6 +3298,7 @@ function App() {
       templeDurations: { ...routeCalc.templeDurationMap },
       skippedSegments: { ...routeSkippedSegments },
       segmentTimeOverrides: { ...routeSegmentTimeOverrides },
+      segmentCustom: JSON.parse(JSON.stringify(routeSegmentCustom)),
       ascHm: routeCalc.ascHm,
       descHm: routeCalc.descHm,
       transportMix,
@@ -4223,6 +4475,8 @@ function App() {
                       setRoutePickPhase("start");
                       setRouteSkippedSegments({});
                       setRouteSegmentTimeOverrides({});
+                      setRouteSegmentCustom({});
+                      setOpenSegmentEditorId(null);
                       setRouteTempleDurations({});
                       setRouteBreaks({});
                       setOpenBreakPickerId(null);
@@ -5135,142 +5389,623 @@ function App() {
                         </div>
                       )}
 
-                      {seg && (
-                        <div
-                          className={`ml-0 sm:ml-12 flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 rounded-lg border text-[11px] transition ${
-                            seg.bypassMode
-                              ? "bg-sky-500/[0.06] border-sky-400/30"
-                              : "bg-[#090b0f] border-white/[0.06]"
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
-                            <span className="text-[#94a3b8]">
-                              T{seg.from.id} → T{seg.to.id}:
-                            </span>
-                            <strong
-                              className={
-                                seg.bypassMode ? "line-through text-[#64748b]" : "text-white"
-                              }
-                            >
-                              {formatKm(seg.distKm)} km
-                            </strong>
-                            <span className="text-[#64748b]">
-                              (+{seg.ascHm} / -{seg.descHm}m)
-                            </span>
+                      {seg && (() => {
+                        const isSegEditorOpen = openSegmentEditorId === seg.from.id;
+                        const isKombi = seg.bypassMode === "Kombi";
+                        const isSingleBypass = Boolean(seg.bypassMode && !isKombi);
 
-                            {/* Zeitaufwand je Teilstrecke (Zu Fuss vs. ÖV/Taxi/Seilbahn) */}
-                            <span className="inline-flex items-center gap-1.5 pl-2 border-l border-white/[0.1]">
-                              <Clock
-                                className={`w-3 h-3 shrink-0 ${
-                                  seg.bypassMode ? "text-sky-300" : "text-[#10b981]"
-                                }`}
-                              />
-                              {seg.bypassMode ? (
-                                <>
-                                  <span
-                                    className="line-through text-[#64748b]"
-                                    title="Geschätzte reine Gehzeit zu Fuss"
-                                  >
-                                    {formatDuration(seg.walkMin)}
-                                  </span>
-                                  <span className="text-[#64748b]">→</span>
-                                  <div
-                                    className="inline-flex items-center gap-0.5 bg-[#090b0f] border border-sky-400/40 rounded px-1 py-0.5"
-                                    title={`Realer Zeitaufwand per ${
-                                      seg.bypassMode === "Taxi" ? "Taxi / Auto" : seg.bypassMode
-                                    } (mit −/+ feinjustierbar)`}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        stepSegmentTimeOverride(
-                                          seg.from.id,
-                                          seg.bypassMode,
-                                          seg.defaultModeMin,
-                                          -5
+                        return (
+                          <div className="ml-0 sm:ml-12 space-y-2">
+                            <div
+                              className={`flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 rounded-lg border text-[11px] transition ${
+                                isKombi
+                                  ? "bg-purple-500/[0.07] border-purple-400/40"
+                                  : isSingleBypass
+                                  ? "bg-sky-500/[0.06] border-sky-400/30"
+                                  : seg.hasCustomWalk
+                                  ? "bg-[#10b981]/[0.05] border-[#10b981]/35"
+                                  : "bg-[#090b0f] border-white/[0.06]"
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
+                                <span className="text-[#94a3b8]">
+                                  T{seg.from.id} → T{seg.to.id}:
+                                </span>
+
+                                {isKombi ? (
+                                  <>
+                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200 font-sans font-bold text-[10px]">
+                                      {formatTransportLegLabel(seg.kombiLegs?.[0]?.mode)} +{" "}
+                                      {formatTransportLegLabel(seg.kombiLegs?.[1]?.mode)}
+                                    </span>
+                                    {seg.distKm > 0 && (
+                                      <strong className="text-[#10b981]">
+                                        {formatKm(seg.distKm)} km Fuss
+                                      </strong>
+                                    )}
+                                    {(seg.ascHm > 0 || seg.descHm > 0) && (
+                                      <span className="text-[#d4a359]">
+                                        (+{seg.ascHm} / -{seg.descHm}m)
+                                      </span>
+                                    )}
+                                    <span className="inline-flex items-center gap-1.5 pl-2 border-l border-white/[0.1]">
+                                      <Clock className="w-3 h-3 shrink-0 text-purple-300" />
+                                      <strong className="text-white">
+                                        {formatDuration(seg.activeMin)}
+                                      </strong>
+                                      <span className="text-[10px] font-sans text-[#94a3b8]">
+                                        (
+                                        {[
+                                          seg.transitMin > 0
+                                            ? `Fahrt ${formatDuration(seg.transitMin)}`
+                                            : null,
+                                          seg.walkMin > 0
+                                            ? `Fuss ${formatDuration(seg.walkMin)}`
+                                            : null,
+                                        ]
+                                          .filter(Boolean)
+                                          .join(" + ")}
                                         )
+                                      </span>
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <strong
+                                      className={
+                                        isSingleBypass
+                                          ? "line-through text-[#64748b]"
+                                          : seg.hasCustomWalk
+                                          ? "text-[#34d399]"
+                                          : "text-white"
                                       }
-                                      className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
-                                      title="5 Minuten weniger"
                                     >
-                                      <Minus className="w-2.5 h-2.5" />
-                                    </button>
-                                    <strong className="text-sky-300 px-1">
-                                      {formatDuration(seg.activeMin)}
+                                      {formatKm(seg.distKm)} km
                                     </strong>
+                                    <span
+                                      className={
+                                        seg.hasCustomWalk && !isSingleBypass
+                                          ? "text-[#d4a359]"
+                                          : "text-[#64748b]"
+                                      }
+                                    >
+                                      (+{seg.ascHm} / -{seg.descHm}m)
+                                    </span>
+
+                                    {/* Zeitaufwand je Teilstrecke (Zu Fuss mit −/+ vs. ÖV/Taxi/Seilbahn) */}
+                                    <span className="inline-flex items-center gap-1.5 pl-2 border-l border-white/[0.1]">
+                                      <Clock
+                                        className={`w-3 h-3 shrink-0 ${
+                                          isSingleBypass ? "text-sky-300" : "text-[#10b981]"
+                                        }`}
+                                      />
+                                      {isSingleBypass ? (
+                                        <>
+                                          <span
+                                            className="line-through text-[#64748b]"
+                                            title="Geschätzte reine Gehzeit zu Fuss"
+                                          >
+                                            {formatDuration(seg.walkMin)}
+                                          </span>
+                                          <span className="text-[#64748b]">→</span>
+                                          <div
+                                            className="inline-flex items-center gap-0.5 bg-[#090b0f] border border-sky-400/40 rounded px-1 py-0.5"
+                                            title={`Realer Zeitaufwand per ${formatTransportLegLabel(
+                                              seg.bypassMode
+                                            )} (mit −/+ feinjustierbar)`}
+                                          >
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                stepSegmentTimeOverride(
+                                                  seg.from.id,
+                                                  seg.bypassMode,
+                                                  seg.defaultModeMin,
+                                                  -5
+                                                )
+                                              }
+                                              className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
+                                              title="5 Minuten weniger"
+                                            >
+                                              <Minus className="w-2.5 h-2.5" />
+                                            </button>
+                                            <strong className="text-sky-300 px-1">
+                                              {formatDuration(seg.activeMin)}
+                                            </strong>
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                stepSegmentTimeOverride(
+                                                  seg.from.id,
+                                                  seg.bypassMode,
+                                                  seg.defaultModeMin,
+                                                  5
+                                                )
+                                              }
+                                              className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
+                                              title="5 Minuten mehr"
+                                            >
+                                              <Plus className="w-2.5 h-2.5" />
+                                            </button>
+                                          </div>
+                                          <span className="text-[10px] font-sans text-sky-300/90">
+                                            per {formatTransportLegLabel(seg.bypassMode)}
+                                          </span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <div
+                                            className={`inline-flex items-center gap-0.5 bg-[#090b0f] rounded px-1 py-0.5 border ${
+                                              seg.hasCustomWalk
+                                                ? "border-[#10b981]/50"
+                                                : "border-white/[0.1]"
+                                            }`}
+                                            title="Gehzeit zu Fuss direkt in 5-Min.-Schritten anpassen (oder auf «Anpassen» für Distanz & Hm)"
+                                          >
+                                            <button
+                                              type="button"
+                                              onClick={() => stepWalkSegmentMinutes(seg, -5)}
+                                              className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
+                                              title="5 Minuten weniger"
+                                            >
+                                              <Minus className="w-2.5 h-2.5" />
+                                            </button>
+                                            <strong className="text-[#10b981] px-1">
+                                              {formatDuration(seg.walkMin)}
+                                            </strong>
+                                            <button
+                                              type="button"
+                                              onClick={() => stepWalkSegmentMinutes(seg, 5)}
+                                              className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
+                                              title="5 Minuten mehr"
+                                            >
+                                              <Plus className="w-2.5 h-2.5" />
+                                            </button>
+                                          </div>
+                                          <span className="font-sans font-normal text-[#94a3b8]">
+                                            zu Fuss
+                                          </span>
+                                          {seg.hasCustomWalk && (
+                                            <span className="text-[9px] font-sans px-1.5 py-0.5 rounded bg-[#10b981]/15 text-[#34d399]">
+                                              angepasst
+                                            </span>
+                                          )}
+                                        </>
+                                      )}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+
+                              {/* Direkt-Umschalter: Fuss / ÖV / Taxi / Seilbahn / Kombi (2x) + Anpassen */}
+                              <div className="flex flex-wrap items-center gap-1.5 font-sans">
+                                <div className="inline-flex items-center bg-[#090b0f] border border-white/[0.08] rounded-lg p-0.5">
+                                  {[
+                                    { key: null, label: "Fuss", hint: formatDuration(seg.defaultWalkMin) },
+                                    {
+                                      key: "ÖV",
+                                      label: "ÖV",
+                                      hint: formatDuration(seg.transitTimes["ÖV"]),
+                                    },
+                                    {
+                                      key: "Taxi",
+                                      label: "Auto/Taxi",
+                                      hint: formatDuration(seg.transitTimes.Taxi),
+                                    },
+                                    {
+                                      key: "Seilbahn",
+                                      label: "Seilbahn",
+                                      hint: formatDuration(seg.transitTimes.Seilbahn),
+                                    },
+                                    {
+                                      key: "Kombi",
+                                      label: "Kombi (2×)",
+                                      hint: "2 Verkehrsmittel kombinieren (z. B. Taxi + Fuss)",
+                                    },
+                                  ].map((opt) => {
+                                    const isActive = seg.bypassMode === opt.key;
+                                    return (
+                                      <button
+                                        key={opt.label}
+                                        type="button"
+                                        onClick={() => setSegmentBypassMode(seg, opt.key)}
+                                        title={
+                                          opt.key === "Kombi"
+                                            ? opt.hint
+                                            : `${opt.label}: ca. ${opt.hint}`
+                                        }
+                                        className={`px-2 py-1 rounded-md text-[10px] font-semibold transition ${
+                                          isActive
+                                            ? opt.key === null
+                                              ? "bg-[#10b981]/20 text-[#34d399]"
+                                              : opt.key === "Kombi"
+                                              ? "bg-purple-500/30 text-purple-200"
+                                              : "bg-sky-500/25 text-sky-200"
+                                            : "text-[#94a3b8] hover:text-white"
+                                        }`}
+                                      >
+                                        {opt.label}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+
+                                {!isSingleBypass && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setOpenSegmentEditorId(isSegEditorOpen ? null : seg.from.id)
+                                    }
+                                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${
+                                      isSegEditorOpen
+                                        ? "bg-[#d4a359]/25 text-[#d4a359] border-[#d4a359]/50"
+                                        : "bg-[#1a202c] hover:bg-[#232b3b] text-[#cbd5e1] border-white/[0.08]"
+                                    }`}
+                                    title={
+                                      isKombi
+                                        ? "Beide Verkehrsmittel & Fuss-Werte bearbeiten"
+                                        : "Distanz, Höhenmeter & Gehzeit zu Fuss anpassen"
+                                    }
+                                  >
+                                    <Edit3 className="w-3 h-3" />
+                                    <span>{isSegEditorOpen ? "Fertig" : "Anpassen"}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* INLINE-DETAIL-EDITOR: FUSS-WERTE ANPASSEN */}
+                            {isSegEditorOpen && !isKombi && !isSingleBypass && (
+                              <div className="p-3 rounded-xl bg-[#090b0f] border border-[#10b981]/35 space-y-2.5 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold text-[#34d399]">
+                                    Fuss-Strecke T{seg.from.id} → T{seg.to.id} manuell anpassen
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    {seg.hasCustomWalk && (
+                                      <button
+                                        type="button"
+                                        onClick={() => resetWalkSegmentCustom(seg.from.id)}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#1a202c] hover:bg-[#252e40] text-[10px] text-[#94a3b8] hover:text-white border border-white/[0.08]"
+                                        title="Auf Standardwerte zurücksetzen"
+                                      >
+                                        <RotateCcw className="w-3 h-3" />
+                                        <span>Standard ({formatKm(seg.defaultDistKm)} km)</span>
+                                      </button>
+                                    )}
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        stepSegmentTimeOverride(
-                                          seg.from.id,
-                                          seg.bypassMode,
-                                          seg.defaultModeMin,
-                                          5
-                                        )
-                                      }
-                                      className="p-0.5 rounded hover:bg-white/[0.1] text-[#cbd5e1]"
-                                      title="5 Minuten mehr"
+                                      onClick={() => setOpenSegmentEditorId(null)}
+                                      className="p-1 rounded text-[#94a3b8] hover:text-white"
                                     >
-                                      <Plus className="w-2.5 h-2.5" />
+                                      <X className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
-                                  <span className="text-[10px] font-sans text-sky-300/90">
-                                    per {seg.bypassMode === "Taxi" ? "Auto/Taxi" : seg.bypassMode}
-                                  </span>
-                                </>
-                              ) : (
-                                <strong className="text-[#10b981]">
-                                  {formatDuration(seg.walkMin)}{" "}
-                                  <span className="font-sans font-normal text-[#94a3b8]">
-                                    zu Fuss
-                                  </span>
-                                </strong>
-                              )}
-                            </span>
-                          </div>
+                                </div>
 
-                          {/* Direkt-Umschalter: Fuss / ÖV / Taxi / Seilbahn */}
-                          <div className="inline-flex items-center bg-[#090b0f] border border-white/[0.08] rounded-lg p-0.5 font-sans">
-                            {[
-                              { key: null, label: "Fuss", hint: formatDuration(seg.walkMin) },
-                              {
-                                key: "ÖV",
-                                label: "ÖV",
-                                hint: formatDuration(seg.transitTimes["ÖV"]),
-                              },
-                              {
-                                key: "Taxi",
-                                label: "Auto/Taxi",
-                                hint: formatDuration(seg.transitTimes.Taxi),
-                              },
-                              {
-                                key: "Seilbahn",
-                                label: "Seilbahn",
-                                hint: formatDuration(seg.transitTimes.Seilbahn),
-                              },
-                            ].map((opt) => {
-                              const isActive = seg.bypassMode === opt.key;
-                              return (
-                                <button
-                                  key={opt.label}
-                                  type="button"
-                                  onClick={() => setSegmentBypassMode(seg.from.id, opt.key)}
-                                  title={`${opt.label}: ca. ${opt.hint}`}
-                                  className={`px-2 py-1 rounded-md text-[10px] font-semibold transition ${
-                                    isActive
-                                      ? opt.key === null
-                                        ? "bg-[#10b981]/20 text-[#34d399]"
-                                        : "bg-sky-500/25 text-sky-200"
-                                      : "text-[#94a3b8] hover:text-white"
-                                  }`}
-                                >
-                                  {opt.label}
-                                </button>
-                              );
-                            })}
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                  <div>
+                                    <label className="block text-[10px] uppercase text-[#94a3b8] mb-1">
+                                      Distanz (km)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      step="0.1"
+                                      min="0"
+                                      value={seg.distKm}
+                                      onChange={(e) =>
+                                        updateWalkSegmentCustom(seg.from.id, {
+                                          walkDistKm: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[10px] uppercase text-[#94a3b8] mb-1">
+                                      Aufstieg (+Hm)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      step="10"
+                                      min="0"
+                                      value={seg.ascHm}
+                                      onChange={(e) =>
+                                        updateWalkSegmentCustom(seg.from.id, {
+                                          walkAscHm: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[10px] uppercase text-[#94a3b8] mb-1">
+                                      Abstieg (-Hm)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      step="10"
+                                      min="0"
+                                      value={seg.descHm}
+                                      onChange={(e) =>
+                                        updateWalkSegmentCustom(seg.from.id, {
+                                          walkDescHm: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                    />
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center justify-between mb-1">
+                                      <label className="text-[10px] uppercase text-[#10b981]">
+                                        Gehzeit (Min.)
+                                      </label>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          updateWalkSegmentCustom(seg.from.id, {
+                                            walkMin: estimateWalkMinutes(
+                                              seg.distKm,
+                                              seg.ascHm,
+                                              seg.descHm
+                                            ),
+                                          })
+                                        }
+                                        className="text-[10px] text-[#d4a359] hover:underline"
+                                        title="Gehzeit automatisch aus Distanz & Hm berechnen (4 km/h + Hm)"
+                                      >
+                                        Auto
+                                      </button>
+                                    </div>
+                                    <input
+                                      type="number"
+                                      step="5"
+                                      min="0"
+                                      value={seg.walkMin}
+                                      onChange={(e) =>
+                                        updateWalkSegmentCustom(seg.from.id, {
+                                          walkMin: Math.max(0, Number(e.target.value) || 0),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#12161f] border border-[#10b981]/40 focus:border-[#10b981] focus:outline-none text-[#34d399] font-mono font-bold"
+                                    />
+                                  </div>
+                                </div>
+                                <p className="text-[10px] text-[#64748b]">
+                                  Werte fliessen direkt in Fuss-Distanz, Höhenmeter, Gesamtzeit und
+                                  den 17-Uhr-Check ein (z. B. nach Abgleich mit AllTrails).
+                                </p>
+                              </div>
+                            )}
+
+                            {/* INLINE-DETAIL-EDITOR: KOMBI (2 VERKEHRSMITTEL) */}
+                            {isSegEditorOpen && isKombi && Array.isArray(seg.kombiLegs) && (
+                              <div className="p-3.5 rounded-xl bg-purple-500/[0.06] border border-purple-400/40 space-y-3 text-xs">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="text-[11px] font-bold text-purple-200">
+                                    Kombi-Teilstrecke T{seg.from.id} → T{seg.to.id} (2 Verkehrsmittel)
+                                  </span>
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => swapKombiLegs(seg)}
+                                      className="px-2 py-1 rounded-lg bg-[#090b0f] hover:bg-[#1a202c] border border-white/[0.12] text-[10px] font-semibold text-purple-200 transition"
+                                      title="Reihenfolge von Teil 1 und Teil 2 tauschen"
+                                    >
+                                      ⇄ Reihenfolge tauschen
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setOpenSegmentEditorId(null)}
+                                      className="px-2 py-1 rounded-lg bg-purple-500/25 hover:bg-purple-500/35 text-[10px] font-bold text-white"
+                                    >
+                                      Fertig
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                                  {seg.kombiLegs.map((leg, legIdx) => {
+                                    const isFootLeg = leg.mode === "Fuss";
+                                    return (
+                                      <div
+                                        key={legIdx}
+                                        className={`p-3 rounded-lg border space-y-2.5 ${
+                                          isFootLeg
+                                            ? "bg-[#090b0f] border-[#10b981]/35"
+                                            : "bg-[#090b0f] border-sky-400/30"
+                                        }`}
+                                      >
+                                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                                          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#94a3b8]">
+                                            Teil {legIdx + 1}
+                                          </span>
+                                          <div className="inline-flex items-center bg-[#12161f] border border-white/[0.08] rounded-lg p-0.5">
+                                            {[
+                                              { key: "Fuss", label: "Fuss" },
+                                              { key: "ÖV", label: "ÖV" },
+                                              { key: "Taxi", label: "Auto/Taxi" },
+                                              { key: "Seilbahn", label: "Seilbahn" },
+                                            ].map((mOpt) => (
+                                              <button
+                                                key={mOpt.key}
+                                                type="button"
+                                                onClick={() =>
+                                                  updateKombiLeg(seg, legIdx, { mode: mOpt.key })
+                                                }
+                                                className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${
+                                                  leg.mode === mOpt.key
+                                                    ? mOpt.key === "Fuss"
+                                                      ? "bg-[#10b981]/25 text-[#34d399]"
+                                                      : "bg-sky-500/25 text-sky-200"
+                                                    : "text-[#94a3b8] hover:text-white"
+                                                }`}
+                                              >
+                                                {mOpt.label}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        </div>
+
+                                        {isFootLeg ? (
+                                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                            <div>
+                                              <label className="block text-[10px] text-[#94a3b8] mb-1">
+                                                Distanz (km)
+                                              </label>
+                                              <input
+                                                type="number"
+                                                step="0.1"
+                                                min="0"
+                                                value={leg.distKm}
+                                                onChange={(e) =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    distKm: Math.max(0, Number(e.target.value) || 0),
+                                                  })
+                                                }
+                                                className="w-full px-2 py-1.5 rounded bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                              />
+                                            </div>
+                                            <div>
+                                              <label className="block text-[10px] text-[#94a3b8] mb-1">
+                                                Aufstieg (+Hm)
+                                              </label>
+                                              <input
+                                                type="number"
+                                                step="10"
+                                                min="0"
+                                                value={leg.ascHm}
+                                                onChange={(e) =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    ascHm: Math.max(0, Number(e.target.value) || 0),
+                                                  })
+                                                }
+                                                className="w-full px-2 py-1.5 rounded bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                              />
+                                            </div>
+                                            <div>
+                                              <label className="block text-[10px] text-[#94a3b8] mb-1">
+                                                Abstieg (-Hm)
+                                              </label>
+                                              <input
+                                                type="number"
+                                                step="10"
+                                                min="0"
+                                                value={leg.descHm}
+                                                onChange={(e) =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    descHm: Math.max(0, Number(e.target.value) || 0),
+                                                  })
+                                                }
+                                                className="w-full px-2 py-1.5 rounded bg-[#12161f] border border-white/[0.12] focus:border-[#10b981] focus:outline-none text-white font-mono"
+                                              />
+                                            </div>
+                                            <div>
+                                              <div className="flex items-center justify-between mb-1">
+                                                <label className="text-[10px] text-[#10b981]">
+                                                  Zeit (Min.)
+                                                </label>
+                                                <button
+                                                  type="button"
+                                                  onClick={() =>
+                                                    updateKombiLeg(seg, legIdx, {
+                                                      minutes: estimateWalkMinutes(
+                                                        leg.distKm,
+                                                        leg.ascHm,
+                                                        leg.descHm
+                                                      ),
+                                                    })
+                                                  }
+                                                  className="text-[10px] text-[#d4a359] hover:underline"
+                                                  title="Gehzeit automatisch aus km & Hm berechnen"
+                                                >
+                                                  Auto
+                                                </button>
+                                              </div>
+                                              <input
+                                                type="number"
+                                                step="5"
+                                                min="0"
+                                                value={leg.minutes}
+                                                onChange={(e) =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    minutes: Math.max(0, Number(e.target.value) || 0),
+                                                  })
+                                                }
+                                                className="w-full px-2 py-1.5 rounded bg-[#12161f] border border-[#10b981]/40 focus:border-[#10b981] focus:outline-none text-[#34d399] font-mono font-bold"
+                                              />
+                                            </div>
+                                          </div>
+                                        ) : (
+                                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                            <span className="text-[11px] text-[#94a3b8]">
+                                              Fahrtzeit per{" "}
+                                              <strong className="text-sky-300">
+                                                {formatTransportLegLabel(leg.mode)}
+                                              </strong>
+                                              :
+                                            </span>
+                                            <div className="inline-flex items-center gap-1">
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    minutes: Math.max(5, (Number(leg.minutes) || 0) - 5),
+                                                  })
+                                                }
+                                                className="p-1.5 rounded bg-[#12161f] hover:bg-[#1a202c] border border-white/[0.1] text-[#cbd5e1]"
+                                              >
+                                                <Minus className="w-3 h-3" />
+                                              </button>
+                                              <input
+                                                type="number"
+                                                step="5"
+                                                min="0"
+                                                value={leg.minutes}
+                                                onChange={(e) =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    minutes: Math.max(0, Number(e.target.value) || 0),
+                                                  })
+                                                }
+                                                className="w-16 px-2 py-1 rounded bg-[#12161f] border border-sky-400/40 text-center text-sky-300 font-mono font-bold"
+                                              />
+                                              <span className="text-[10px] text-[#94a3b8]">Min.</span>
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  updateKombiLeg(seg, legIdx, {
+                                                    minutes: Math.min(360, (Number(leg.minutes) || 0) + 5),
+                                                  })
+                                                }
+                                                className="p-1.5 rounded bg-[#12161f] hover:bg-[#1a202c] border border-white/[0.1] text-[#cbd5e1]"
+                                              >
+                                                <Plus className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#94a3b8] pt-1 border-t border-purple-400/20">
+                                  <span>
+                                    Gesamt T{seg.from.id} → T{seg.to.id}:{" "}
+                                    <strong className="text-white">
+                                      {formatDuration(seg.activeMin)}
+                                    </strong>{" "}
+                                    (Fuss: {formatKm(seg.distKm)} km, +{seg.ascHm}/-{seg.descHm}m,{" "}
+                                    {formatDuration(seg.walkMin)} • Fahrt:{" "}
+                                    {formatDuration(seg.transitMin)})
+                                  </span>
+                                  <span>Standard-Gesamtstrecke: {formatKm(seg.defaultDistKm)} km</span>
+                                </div>
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   );
                 })}
